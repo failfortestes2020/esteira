@@ -30,7 +30,7 @@ def init_db():
 
 async def map_config(_request):
     # Chave pública de tiles; limite o domínio/uso no painel MapTiler.
-    return web.json_response({"maptiler_key": os.environ.get("MAPTILER_API_KEY", "")})
+    return web.json_response({"maptiler_key": os.environ.get("MAPTILER_API_KEY", ""), "mapbox_token": os.environ.get("MAPBOX_ACCESS_TOKEN", "")})
 
 async def history_list(_request):
     def read():
