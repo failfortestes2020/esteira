@@ -22,7 +22,7 @@ select{padding:10px;border-radius:9px;background:#172239;color:white;border:1px 
 </div>
 <div class="controls"><label>Rota: <select id="route"><option value="0">Parque Ibirapuera (exemplo)</option><option value="1">Copacabana (exemplo)</option></select></label>
 <button id="reset">Reiniciar percurso</button><span class="muted" id="note">O marcador avança conforme a distância medida pela esteira.</span></div>
-<div class="controls"><button id="choose">Escolher origem e destino</button><button id="follow">Câmera: seguindo</button><button id="view">Visão: 3D</button><label>Qualidade <select id="quality"><option value="medium">Média</option><option value="low">Baixa</option></select></label><span id="routeinfo" class="muted">Clique em escolher origem e destino para criar uma rota.</span></div><div id="map"></div><p class="muted">Rotas personalizadas solicitadas ao serviço público Valhalla no perfil pedestre. A qualidade depende do mapeamento local; confirme a segurança dos caminhos antes de visitá-los. Uso virtual, sem GPS. Mapa 3D com edifícios disponíveis na base de dados.</p>
+<div class="controls"><button id="choose">Escolher origem e destino</button><button id="follow">Câmera: seguindo</button><button id="view">Visão: 3D</button><label>Qualidade <select id="quality"><option value="medium">Média</option><option value="low">Baixa</option></select></label><span id="routeinfo" class="muted">Clique em escolher origem e destino para criar uma rota.</span></div><div class="card" style="margin-bottom:12px"><div class="muted">Conclusão da rota: <strong id="percent">0%</strong> · Restam <strong id="remaining">—</strong></div><div style="height:12px;background:#33445c;border-radius:12px;overflow:hidden;margin-top:9px"><div id="bar" style="height:100%;width:0%;background:#14cfa5;transition:width .4s"></div></div><div class="controls"><button id="camera">Câmera: panorâmica</button><button id="save">Salvar caminhada</button></div></div><div id="map"></div><section class="card" style="margin-top:12px"><strong>Histórico local de caminhadas</strong><div id="history" class="muted">Nenhuma caminhada salva.</div><p class="muted">Histórico salvo apenas neste navegador; limpar dados do site remove os registros.</p></section><p class="muted">Rotas personalizadas solicitadas ao serviço público Valhalla no perfil pedestre. A qualidade depende do mapeamento local; confirme a segurança dos caminhos antes de visitá-los. Uso virtual, sem GPS. Mapa 3D com edifícios disponíveis na base de dados.</p>
 <p id="error" class="muted"></p></main>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
@@ -35,11 +35,11 @@ let activeRoute=routes[0],latest=0,baseline=null,previous=null,follow=true,is3d=
 const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[activeRoute[0][1],activeRoute[0][0]],zoom:15,pitch:60,bearing:0,antialias:false,maxPitch:75});
 map.addControl(new maplibregl.NavigationControl(),'top-left');
 const marker=new maplibregl.Marker({color:'#14cfa5'}).setLngLat([activeRoute[0][1],activeRoute[0][0]]).addTo(map);
-let pins=[];
+let pins=[],routeLength=0,routeLabel='Percurso ilustrativo',sessionStarted=new Date().toISOString(),currentProgress=0,cameraClose=false;
 function lineData(points){return {type:'Feature',geometry:{type:'LineString',coordinates:points.map(p=>[p[1],p[0]])},properties:{}};}
 function drawRoute(){
  if(!ready)return;
- map.getSource('route').setData(lineData(activeRoute));
+ map.getSource('route').setData(lineData(activeRoute));updateProgress(currentProgress);
  const bounds=new maplibregl.LngLatBounds();
  activeRoute.forEach(p=>bounds.extend([p[1],p[0]]));
  map.fitBounds(bounds,{padding:65,maxZoom:16,duration:600,pitch:is3d?60:0});
@@ -55,7 +55,7 @@ function buildings(){
 }
 map.on('load',()=>{
  map.addSource('route',{type:'geojson',data:lineData(activeRoute)});
- map.addLayer({id:'route-line',type:'line',source:'route',paint:{'line-color':'#147bff','line-width':6,'line-opacity':0.95}});
+ map.addLayer({id:'route-line',type:'line',source:'route',paint:{'line-color':'#147bff','line-width':6,'line-opacity':0.95}});map.addSource('completed',{type:'geojson',data:lineData([activeRoute[0],activeRoute[0]])});map.addLayer({id:'completed-line',type:'line',source:'completed',paint:{'line-color':'#14cfa5','line-width':7}});
  ready=true;buildings();drawRoute();
 });
 map.on('error',e=>{el('routeinfo').textContent='Mapa: '+(e.error?.message||'erro ao carregar');});
@@ -75,10 +75,30 @@ function position(distance){
  return activeRoute[activeRoute.length-1];
 }
 function totalDistance(){return activeRoute.slice(1).reduce((sum,p,i)=>sum+meters(activeRoute[i],p),0);}
-function reset(){baseline=latest;previous=latest;movingSeconds=0;el('timer').textContent='00:00';el('progress').textContent='0';marker.setLngLat([activeRoute[0][1],activeRoute[0][0]]);}
-function setRoute(points){activeRoute=points;reset();drawRoute();}
+function updateProgress(distance){
+ currentProgress=distance;
+ const total=totalDistance(),done=Math.min(distance,total),pct=total?Math.min(100,done/total*100):0;
+ el('percent').textContent=pct.toFixed(1).replace('.',',')+'%';
+ el('remaining').textContent=Math.max(0,Math.round(total-done)).toLocaleString('pt-BR')+' m';
+ el('bar').style.width=pct+'%';
+ const covered=[activeRoute[0]];let left=done;
+ for(let i=1;i<activeRoute.length;i++){
+  const a=activeRoute[i-1],b=activeRoute[i],segment=meters(a,b);
+  if(left>=segment){covered.push(b);left-=segment;}
+  else{const t=segment?left/segment:0;covered.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);break;}
+ }
+ if(ready)map.getSource('completed').setData(lineData(covered.length>1?covered:[activeRoute[0],activeRoute[0]]));
+}
+function formatTime(seconds){const n=Math.floor(seconds);return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
+function historyItems(){try{return JSON.parse(localStorage.getItem('esteira-history-v1')||'[]');}catch{return [];}}
+function renderHistory(){const items=historyItems();el('history').replaceChildren();if(!items.length){el('history').textContent='Nenhuma caminhada salva.';return;}items.forEach(item=>{const div=document.createElement('div');div.style.padding='8px 0';div.textContent=new Date(item.date).toLocaleString('pt-BR')+' · '+item.route+' · '+item.distance+' m · '+item.duration;el('history').appendChild(div);});}
+el('save').onclick=()=>{if(currentProgress<=0){el('error').textContent='Caminhe antes de salvar uma sessão.';return;}const items=historyItems();items.unshift({date:sessionStarted,route:routeLabel,distance:Math.round(currentProgress),duration:formatTime(movingSeconds)});try{localStorage.setItem('esteira-history-v1',JSON.stringify(items.slice(0,100)));renderHistory();el('error').textContent='Caminhada salva neste navegador.';}catch{el('error').textContent='Não foi possível salvar no armazenamento local.';}};
+renderHistory();
+el('camera').onclick=()=>{cameraClose=!cameraClose;el('camera').textContent='Câmera: '+(cameraClose?'próxima':'panorâmica');if(is3d)map.easeTo({zoom:cameraClose?18:15.5,pitch:cameraClose?72:60,duration:800});};
+function reset(){baseline=latest;previous=latest;movingSeconds=0;sessionStarted=new Date().toISOString();updateProgress(0);el('timer').textContent='00:00';el('progress').textContent='0';marker.setLngLat([activeRoute[0][1],activeRoute[0][0]]);}
+function setRoute(points,label){activeRoute=points;routeLabel=label||'Percurso personalizado';reset();drawRoute();}
 el('reset').onclick=reset;
-el('route').onchange=()=>{setRoute(routes[Number(el('route').value)]);el('routeinfo').textContent='Percurso ilustrativo.';};
+el('route').onchange=()=>{setRoute(routes[Number(el('route').value)],el('route').selectedOptions[0].textContent);el('routeinfo').textContent='Percurso ilustrativo.';};
 el('follow').onclick=()=>{follow=!follow;el('follow').textContent='Câmera: '+(follow?'seguindo':'livre');};
 el('view').onclick=()=>{is3d=!is3d;el('view').textContent='Visão: '+(is3d?'3D':'2D');map.easeTo({pitch:is3d?60:0,duration:700});buildings();};
 el('quality').onchange=()=>{map.setMaxPitch(el('quality').value==='low'?55:75);if(is3d)map.easeTo({pitch:el('quality').value==='low'?45:60});};
@@ -95,8 +115,8 @@ map.on('click',async e=>{
   const result=await response.json();
   if(!response.ok)throw Error(result.error||'Falha no roteamento');
   if(!Array.isArray(result.points)||result.points.length<2)throw Error('Rota inválida');
-  setRoute(result.points);
-  el('routeinfo').textContent='Rota pedestre: '+Math.round(result.distance_m)+' m · faltam '+Math.round(totalDistance())+' m';
+  setRoute(result.points,'Rota pedestre personalizada');
+  el('routeinfo').textContent='Rota pedestre: '+Math.round(totalDistance())+' m (geometria do mapa)';
  }catch(err){el('routeinfo').textContent='Erro: '+err.message;}
 });
 function update(s){
@@ -108,8 +128,8 @@ function update(s){
  previous=latest;
  const progress=Math.max(0,latest-baseline);
  el('progress').textContent=progress.toLocaleString('pt-BR');
- const pos=position(progress);marker.setLngLat([pos[1],pos[0]]);
- if(follow&&connected&&speed>0&&ready)map.easeTo({center:[pos[1],pos[0]],duration:600});
+ updateProgress(progress);const pos=position(progress);marker.setLngLat([pos[1],pos[0]]);
+ if(follow&&connected&&speed>0&&ready)map.easeTo({center:[pos[1],pos[0]],zoom:cameraClose&&is3d?18:map.getZoom(),pitch:is3d?(cameraClose?72:60):0,duration:600});
  el('error').textContent=s.error?'Bluetooth: '+s.error:'';
 }
 function connect(){
