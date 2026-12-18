@@ -125,3 +125,18 @@ O painel recebe dados FTMS por WebSocket local. O mapa agora usa **MapLibre GL J
 ## Relevo 3D (experimental)
 
 O painel oferece o botão **Relevo** para ativar terreno 3D no MapLibre, com exagero vertical de 1×, 1,5× ou 2×. O terreno utiliza tiles raster DEM com codificação Terrarium de `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png` (AWS Terrain Tiles / Mapzen), e exige internet. O modo 2D desliga o terreno sem perder a preferência para quando o 3D for reativado. Os dados de altitude são aproximados, variam em resolução e não devem ser usados para segurança ou navegação real. A inclinação física da esteira não é controlada. A implementação ainda precisa ser validada no navegador do usuário.
+
+## Mapa híbrido com imagens reais (padrão)
+
+O seletor **Mapa** inicia em **Híbrido** (imagens aéreas MapTiler Satellite + rótulos e vias vetoriais OpenFreeMap). Também oferece **Satélite** e **Ruas**. A integração requer uma chave MapTiler criada pelo próprio usuário, conforme as condições de uso e cotas do provedor. Sem chave, o aplicativo usa o mapa de ruas OpenFreeMap e exibe um aviso, sem recorrer a serviços de imagens não autorizados.
+
+Crie sua chave em https://cloud.maptiler.com/ e configure-a antes de iniciar o servidor, por exemplo no PowerShell:
+
+```powershell
+$env:MAPTILER_API_KEY="SUA_CHAVE_MAPTILER"
+python dashboard.py --device "BA:33:DD:19:E8:CF"
+```
+
+A chave é lida no servidor local e enviada ao navegador para carregar as imagens; **não é uma credencial secreta** nesse modelo. Restrinja o uso da chave no painel do provedor, respeite limites do plano e não a adicione ao Git. Atribuições de MapTiler, OpenFreeMap e OpenStreetMap devem permanecer visíveis. Imagens são transmitidas pela internet e não são baixadas para uso offline. Consulte https://www.maptiler.com/terms/ e https://www.maptiler.com/copyright/.
+
+A opção **Relevo** continua desligada por padrão e pode ser ativada no modo 3D. Rotas pedestres, leitura FTMS e histórico em `historico.db` permanecem independentes do estilo do mapa.
