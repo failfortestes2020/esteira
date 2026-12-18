@@ -104,14 +104,14 @@ python dashboard.py --device "BA:33:DD:19:E8:CF"
 
 Abra **http://127.0.0.1:8765** no navegador.
 
-O painel recebe notificações FTMS via WebSocket local e move o marcador pela distância informada pela esteira. É possível reiniciar o progresso e selecionar um dos dois percursos ilustrativos. O servidor escuta somente em `127.0.0.1`, sem expor dados Bluetooth à rede.
+O painel recebe notificações FTMS via WebSocket local e move o marcador pela distância informada pela esteira. É possível reiniciar o progresso, selecionar dois percursos ilustrativos ou clicar em **Escolher origem e destino** para marcar dois pontos no mapa e calcular uma rota viária usando o serviço público OSRM (perfil de carro). O botão **Câmera** alterna o acompanhamento automático do marcador. O cronômetro estima o tempo em movimento enquanto a página está aberta. A rota personalizada exige acesso à internet e não é validada para pedestres. O servidor escuta somente em `127.0.0.1`, sem expor dados Bluetooth à rede.
 
 ## Limitações e segurança
 
 - Os percursos são linhas de demonstração sobre o mapa, não rotas verificadas para pedestres. O sistema não sabe sua posição geográfica real.
 - A distância virtual é calculada a partir da diferença entre o valor atual e a leitura inicial. Reinícios da contagem da esteira podem reiniciar o progresso.
 - Não existe controle remoto de velocidade, inclinação ou motor.
-- Ainda não foram implementados histórico persistente, seleção de rotas arbitrárias ou Street View.
+- Ainda não foram implementados histórico persistente, roteamento específico para pedestres ou Street View.
 - O código precisa ser testado no Windows com o equipamento real; a conectividade foi confirmada pelo usuário com a versão de diagnóstico.
 - Não há autenticação no painel, que deve permanecer acessível apenas localmente.
 
@@ -119,4 +119,4 @@ O painel recebe notificações FTMS via WebSocket local e move o marcador pela d
 
 1. Validar o painel em movimento.
 2. Melhorar a precisão dos dados FTMS e o tratamento de reinicializações.
-3. Adicionar rotas reais selecionáveis e histórico de sessões.
+3. Substituir o roteamento viário por roteamento para pedestres e adicionar histórico de sessões.
