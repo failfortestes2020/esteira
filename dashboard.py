@@ -56,7 +56,7 @@ async def local_tile(request):
 
 async def map_config(_request):
     # Chave pública de tiles; limite o domínio/uso no painel MapTiler.
-    return web.json_response({"maptiler_key": os.environ.get("MAPTILER_API_KEY", ""), "mapbox_token": os.environ.get("MAPBOX_ACCESS_TOKEN", ""), "local_map": LOCAL_MAP.is_file()})
+    return web.json_response({"maptiler_key": os.environ.get("MAPTILER_API_KEY", ""), "mapbox_token": os.environ.get("MAPBOX_ACCESS_TOKEN", ""), "esri_token": os.environ.get("ESRI_API_KEY", ""), "local_map": LOCAL_MAP.is_file()})
 
 async def history_list(_request):
     def read():
