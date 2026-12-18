@@ -2,6 +2,7 @@
 import argparse
 import asyncio
 import json
+import os
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -26,6 +27,10 @@ def init_db():
             duracao_s INTEGER NOT NULL,
             percurso_json TEXT NOT NULL
         )""")
+
+async def map_config(_request):
+    # Chave pública de tiles; limite o domínio/uso no painel MapTiler.
+    return web.json_response({"maptiler_key": os.environ.get("MAPTILER_API_KEY", "")})
 
 async def history_list(_request):
     def read():
@@ -223,6 +228,7 @@ def main():
     app["identifier"] = args.device
     app.router.add_get("/", index)
     app.router.add_get("/api/status", status)
+    app.router.add_get("/api/map-config", map_config)
     app.router.add_get("/api/history", history_list)
     app.router.add_post("/api/history", history_save)
     app.router.add_post("/api/route", pedestrian_route)
