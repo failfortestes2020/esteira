@@ -157,3 +157,18 @@ A caixa **Prédios 3D** permite exibir ou ocultar as extrusões dos edifícios i
 ### Qualidade Alta (experimental)
 
 O seletor **Qualidade** agora inclui **Alta** além de **Média** e **Baixa**. O modo Alta reduz a inclinação da câmera de acompanhamento (aproximadamente 48° em primeira pessoa, 45° em panorâmica) e evita zoom excessivo, para reduzir a ampliação e o borrão das imagens de satélite. A renderização do mapa utiliza antialiasing. A camada raster usa interpolação linear. Essas mudanças não aumentam a resolução nativa das imagens MapTiler; a nitidez real depende da cobertura da região. Teste o desempenho na GPU integrada Ryzen 5 4600G e use Média ou Baixa se necessário.
+
+
+## Seletor de provedores de mapas
+
+O campo **Provedor** oferece MapTiler, Mapbox e OpenFreeMap (somente ruas). A preferência fica no localStorage do navegador. O registro `providers` em `web/index.html` centraliza URL, atribuição e verificação de token, permitindo adicionar/remover provedores sem alterar o rastreamento Bluetooth, o roteamento pedestre ou o banco SQLite. O estilo Híbrido usa ruas OpenFreeMap sobre a imagem aérea selecionada. Sem chave, o mapa de ruas permanece disponível.
+
+Para habilitar Mapbox, configure um **token público** (prefixo `pk.`) no PowerShell antes de iniciar:
+
+```powershell
+$env:MAPBOX_ACCESS_TOKEN="SEU_TOKEN_PUBLICO_MAPBOX"
+$env:MAPTILER_API_KEY="SUA_CHAVE_MAPTILER"
+python dashboard.py --device "BA:33:DD:19:E8:CF"
+```
+
+A chave é exposta ao navegador por `/api/map-config` para carregamento dos tiles; nunca use token secreto (`sk.`) nesse campo. Restrinja o token público no painel Mapbox. **Mapbox tem franquias e possíveis cobranças conforme a conta e o uso**: verifique as condições do plano, não habilite faturamento se não desejar cobrança, e monitore o consumo. A qualidade das imagens varia por região. A integração ainda requer teste no navegador local.
