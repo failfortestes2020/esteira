@@ -72,6 +72,7 @@ body.sport-active main{max-width:none;padding:18px clamp(12px,2.2vw,36px) 30px}
 @media(max-width:800px){.sport-layout{grid-template-columns:1fr}.sport-center{grid-row:1}.sport-side,.sport-side:last-child{grid-column:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sport-center #map,.streetview-box{height:58vh;min-height:380px}.sport-center #sport-map-slot{min-height:380px}}
 @media(max-width:530px){header{align-items:flex-start;flex-direction:column}.sport-side,.sport-side:last-child{grid-template-columns:1fr}.sport-center{padding:10px}.sport-center .controls{flex-wrap:wrap}.sport-center .controls button{flex:1 1 42%}.sport-hero h2{font-size:19px}.sport-center #map,.streetview-box{min-height:340px}.sport-center .streetview-controls{flex-wrap:wrap}}
 .sport-eta .sport-value{font-size:clamp(22px,2vw,30px);margin:5px 0 15px;color:#f2b078}.sport-eta .sport-value:nth-of-type(2){color:#b8cb70}
+.mapillary-minimap{position:absolute;left:16px;bottom:68px;width:clamp(145px,25%,205px);aspect-ratio:1;border-radius:50%;overflow:hidden;border:4px solid #f1eee7;box-shadow:0 6px 30px #000a;z-index:3;background:#202b29;pointer-events:none}.mapillary-minimap #sp-mapillary-mini-map{width:100%;height:100%}.mapillary-mini-caption{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:800;white-space:nowrap;background:#101a19cc;color:#fff;padding:2px 7px;border-radius:9px}.mapillary-hud{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:3}.mapillary-hud span{background:#141b1cdd;border:1px solid #ffffff33;border-radius:12px;padding:8px 12px;font-weight:750;color:#f4e9d5}.sport-center.mapillary-enabled #sp-mapillary-box{display:block}.sport-center.mapillary-enabled #sp-mapillary-status{left:auto;right:12px;bottom:12px;max-width:calc(100% - 245px)}@media(max-width:600px){.mapillary-minimap{width:132px;bottom:75px}.mapillary-hud span{font-size:11px;padding:6px}.sport-center.mapillary-enabled #sp-mapillary-status{max-width:55%;font-size:10px}}
 </style></head><body>
 <header><h1>🚶 Esteira Virtual</h1><div class="mode-tabs"><button id="normal-mode" class="active">Mapa e rotas</button><button id="sport-mode">Modo esportivo</button><span id="connection">Conectando...</span></div></header>
 <main><div class="normal-view"><div class="stats">
@@ -89,7 +90,7 @@ body.sport-active main{max-width:none;padding:18px clamp(12px,2.2vw,36px) 30px}
 <div class="sport-panel"><h3>Histórico da velocidade</h3><svg class="sport-chart" id="sp-chart-ftms" viewBox="0 0 260 125"><path d="M0 100H260 M0 65H260 M0 30H260" stroke="#34455e" stroke-dasharray="3 5"/><polyline points="0,105 260,105"/></svg><div class="sport-note">Últimos 10 minutos</div></div>
 <div class="sport-panel"><h3>Meu perfil</h3><label>Altura (cm)<input id="sp-height" type="number" min="100" max="230" value="170"></label><label>Peso (kg)<input id="sp-weight" type="number" min="25" max="350" step="0.1" value="79"></label><p class="sport-note">Dados salvos somente neste navegador.</p></div>
 </aside>
-<div class="sport-center"><h2>Minha caminhada</h2><div class="streetview-controls"><button id="sp-streetview-toggle" type="button">Ativar Google Street View</button><button id="sp-mapillary-toggle" type="button">Ativar Mapillary</button><label>Avanço mínimo <select id="sp-streetview-step"><option value="20">20 m</option><option value="30" selected>30 m</option><option value="50">50 m</option><option value="100">100 m</option></select></label><span class="sport-note" id="sp-streetview-counter">Desativado · até 50 atualizações por sessão</span></div><div id="sport-map-slot"></div><div class="streetview-box" id="sp-mapillary-box"><iframe id="sp-mapillary-frame" title="Fotografias de rua Mapillary" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="width:100%;height:100%;border:0"></iframe><div class="streetview-overlay" id="sp-mapillary-status">Aguardando ativação</div></div><div class="streetview-box" id="sp-streetview-box"><div class="streetview-canvas" id="sp-streetview-canvas"></div><div class="streetview-overlay" id="sp-streetview-status">Aguardando ativação</div></div><div class="controls"><button id="sp-follow">Câmera: seguindo</button><button id="sp-view">Visão: 3D</button><button id="sp-reset">Reiniciar</button><button id="sp-save">Salvar</button><button id="sp-streetview" type="button" title="Abrir Street View da posição atual no Google Maps">Street View ↗</button></div><p class="sport-note">Para mudar rota, cidade ou provedor, use a aba Mapa e rotas.</p></div>
+<div class="sport-center"><h2>Minha caminhada</h2><div class="streetview-controls"><button id="sp-streetview-toggle" type="button">Ativar Google Street View</button><button id="sp-mapillary-toggle" type="button">Ativar Mapillary</button><label>Avanço mínimo <select id="sp-streetview-step"><option value="20">20 m</option><option value="30" selected>30 m</option><option value="50">50 m</option><option value="100">100 m</option></select></label><span class="sport-note" id="sp-streetview-counter">Desativado · até 50 atualizações por sessão</span></div><div id="sport-map-slot"></div><div class="streetview-box" id="sp-mapillary-box"><iframe id="sp-mapillary-frame" title="Fotografias de rua Mapillary" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="width:100%;height:100%;border:0"></iframe><div class="mapillary-minimap" id="sp-mapillary-minimap"><div id="sp-mapillary-mini-map"></div><span class="mapillary-mini-caption">GPS · PERCURSO</span></div><div class="mapillary-hud"><span id="sp-mapillary-hud-speed">0,0 km/h</span><span id="sp-mapillary-hud-distance">0 m restantes</span></div><div class="streetview-overlay" id="sp-mapillary-status">Aguardando ativação</div></div><div class="streetview-box" id="sp-streetview-box"><div class="streetview-canvas" id="sp-streetview-canvas"></div><div class="streetview-overlay" id="sp-streetview-status">Aguardando ativação</div></div><div class="controls"><button id="sp-follow">Câmera: seguindo</button><button id="sp-view">Visão: 3D</button><button id="sp-reset">Reiniciar</button><button id="sp-save">Salvar</button><button id="sp-streetview" type="button" title="Abrir Street View da posição atual no Google Maps">Street View ↗</button></div><p class="sport-note">Para mudar rota, cidade ou provedor, use a aba Mapa e rotas.</p></div>
 <aside class="sport-side">
 <div class="sport-panel"><h3>Distância total FTMS</h3><div class="sport-value"><span id="sp-distance">0</span> <small>m</small></div><div class="sport-note">Leitura bruta da esteira</div></div>
 <div class="sport-panel"><h3>Sessão atual</h3><div class="sport-value"><span id="sp-session">0</span> <small>m</small></div><div class="sport-note">Tempo ativo: <span id="sp-time">00:00</span> · Ritmo: <span id="sp-pace">—</span> min/km</div></div>
@@ -377,7 +378,7 @@ el('camera').onclick=()=>{
  const pos=position(currentProgress);applyCamera(pos,currentProgress);
 };
 function reset(){mapillaryLastDistance=null;mapillaryLastTime=0;streetviewLastDistance=null;streetviewLastTime=0;streetviewCount=0;sportSamples.length=0;sportAnchor=null;sportKcal=0;lastBearing=headingAt(0);baseline=latest;previous=latest;movingSeconds=0;sessionStarted=new Date().toISOString();updateProgress(0);el('timer').textContent='00:00';el('progress').textContent='0';marker.setLngLat([activeRoute[0][1],activeRoute[0][0]]);}
-function setRoute(points,label){activeRoute=points;routeLabel=label||'Percurso personalizado';lastBearing=headingAt(0);reset();drawRoute();}
+function setRoute(points,label){activeRoute=points;routeLabel=label||'Percurso personalizado';if(mapillaryMiniMap?.getSource('walk-route'))mapillaryMiniMap.getSource('walk-route').setData({type:'Feature',geometry:{type:'LineString',coordinates:points.map(p=>[p[1],p[0]])},properties:{}});lastBearing=headingAt(0);reset();drawRoute();}
 el('reset').onclick=reset;
 el('route').onchange=()=>{setRoute(routes[Number(el('route').value)],el('route').selectedOptions[0].textContent);el('routeinfo').textContent='Percurso ilustrativo.';};
 function syncFollowButtons(){const label='Câmera: '+(follow?'seguindo':'livre');el('follow').textContent=label;el('sp-follow').textContent=label;}
@@ -430,7 +431,7 @@ function update(s){
  el('progress').textContent=progress.toLocaleString('pt-BR');
  updateProgress(progress);const pos=position(progress);marker.setLngLat([pos[1],pos[0]]);
  if(follow&&connected&&speed>0&&ready)applyCamera(pos,progress);
- sampleSport();renderSport();streetviewUpdate();mapillaryUpdate();
+ sampleSport();renderSport();streetviewUpdate();updateMapillaryMini();mapillaryUpdate();
  el('error').textContent=s.error?'Bluetooth: '+s.error:'';
 }
 function connect(){
@@ -504,7 +505,23 @@ async function toggleStreetview(){
 el('sp-streetview-toggle').onclick=toggleStreetview;
 
 
-let mapillaryEnabled=false,mapillaryLastDistance=null,mapillaryLastTime=0,mapillaryPending=false,mapillaryLastImage='';
+let mapillaryEnabled=false,mapillaryLastDistance=null,mapillaryLastTime=0,mapillaryPending=false,mapillaryLastImage='',mapillaryMiniMap=null,mapillaryMiniMarker=null;
+function updateMapillaryMini(){
+ if(!mapillaryEnabled)return;
+ const pos=position(currentProgress),remaining=Math.max(0,totalDistance()-currentProgress);
+ el('sp-mapillary-hud-speed').textContent=fmtSport(speed)+' km/h';
+ el('sp-mapillary-hud-distance').textContent=Math.round(remaining).toLocaleString('pt-BR')+' m restantes';
+ if(!mapillaryMiniMap)return;
+ mapillaryMiniMarker?.setLngLat([pos[1],pos[0]]);
+ mapillaryMiniMap.jumpTo({center:[pos[1],pos[0]],bearing:headingAt(currentProgress),zoom:16.5,pitch:35});
+}
+function initMapillaryMini(){
+ if(mapillaryMiniMap){mapillaryMiniMap.resize();updateMapillaryMini();return;}
+ const pos=position(currentProgress);
+ mapillaryMiniMap=new maplibregl.Map({container:'sp-mapillary-mini-map',style:{version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap contributors'}},layers:[{id:'osm',type:'raster',source:'osm'}]},center:[pos[1],pos[0]],zoom:16.5,interactive:false,attributionControl:false});
+ mapillaryMiniMarker=new maplibregl.Marker({color:'#f48e62'}).setLngLat([pos[1],pos[0]]).addTo(mapillaryMiniMap);
+ mapillaryMiniMap.on('load',()=>{mapillaryMiniMap.addSource('walk-route',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:activeRoute.map(p=>[p[1],p[0]])},properties:{}}});mapillaryMiniMap.addLayer({id:'walk-route-line',type:'line',source:'walk-route',paint:{'line-color':'#e9784b','line-width':5,'line-opacity':0.9}});updateMapillaryMini();});
+}
 function mapillaryStatus(msg){el('sp-mapillary-status').textContent=msg;}
 async function mapillaryUpdate(force=false){
  if(!mapillaryEnabled||mapillaryPending||!activeRoute?.length)return;
@@ -538,6 +555,7 @@ function toggleMapillary(){
  mapillaryEnabled=true;mapillaryLastDistance=null;mapillaryLastTime=0;
  document.querySelector('.sport-center').classList.add('mapillary-enabled');
  el('sp-mapillary-toggle').textContent='Voltar ao mapa';
+ requestAnimationFrame(()=>initMapillaryMini());
  mapillaryUpdate(true);
 }
 el('sp-mapillary-toggle').onclick=toggleMapillary;
