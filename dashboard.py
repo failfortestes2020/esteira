@@ -3,7 +3,7 @@ import argparse
 import asyncio
 import json
 from pathlib import Path
-from aiohttp import web
+from aiohttp import web, ClientSession, ClientTimeout
 from bleak import BleakClient
 from main import TREADMILL_DATA, parse_treadmill_data
 
@@ -16,6 +16,69 @@ async def index(_request):
 
 async def status(_request):
     return web.json_response(state)
+
+
+def decode_polyline(encoded, precision=6):
+    """Decode Valhalla's encoded polyline6 to [latitude, longitude] pairs."""
+    coords = []
+    index = latitude = longitude = 0
+    while index < len(encoded):
+        values = []
+        for _ in range(2):
+            shift = result = 0
+            while True:
+                if index >= len(encoded):
+                    raise ValueError("Geometria de rota incompleta")
+                b = ord(encoded[index]) - 63
+                index += 1
+                result |= (b & 0x1f) << shift
+                shift += 5
+                if b < 0x20:
+                    break
+            values.append(~(result >> 1) if result & 1 else result >> 1)
+        latitude += values[0]
+        longitude += values[1]
+        coords.append([latitude / (10 ** precision), longitude / (10 ** precision)])
+    return coords
+
+
+async def pedestrian_route(request):
+    """Proxy de roteamento pedestre; não utiliza perfil de carro como fallback."""
+    try:
+        payload = await request.json()
+        if payload.get("costing") != "pedestrian":
+            raise ValueError("Somente roteamento pedestre")
+        locations = payload["locations"]
+        if len(locations) != 2:
+            raise ValueError("Informe origem e destino")
+        clean = []
+        for point in locations:
+            lat, lon = float(point["lat"]), float(point["lon"])
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                raise ValueError("Coordenadas inválidas")
+            clean.append({"lat": lat, "lon": lon})
+        async with ClientSession(timeout=ClientTimeout(total=20)) as session:
+            async with session.get(
+                "https://valhalla1.openstreetmap.de/route",
+                params={"json": json.dumps({"locations": clean, "costing": "pedestrian",
+                                            "directions_options": {"units": "kilometers"}})},
+            ) as response:
+                if response.status != 200:
+                    return web.json_response({"error": f"Serviço de rotas indisponível (HTTP {response.status})"}, status=502)
+                result = await response.json()
+        legs = result.get("trip", {}).get("legs", [])
+        if not legs:
+            raise ValueError("Nenhuma rota pedestre encontrada")
+        points = []
+        for leg in legs:
+            segment = decode_polyline(leg["shape"])
+            points.extend(segment if not points else segment[1:])
+        distance_m = float(result["trip"]["summary"]["length"]) * 1000
+        return web.json_response({"points": points, "distance_m": distance_m})
+    except (KeyError, ValueError, TypeError, IndexError) as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+    except Exception:
+        return web.json_response({"error": "Serviço de rotas temporariamente indisponível"}, status=502)
 
 async def socket(request):
     ws = web.WebSocketResponse(heartbeat=20)
@@ -84,6 +147,7 @@ def main():
     app["identifier"] = args.device
     app.router.add_get("/", index)
     app.router.add_get("/api/status", status)
+    app.router.add_post("/api/route", pedestrian_route)
     app.router.add_get("/ws", socket)
     app.on_startup.append(start)
     app.on_cleanup.append(stop)
