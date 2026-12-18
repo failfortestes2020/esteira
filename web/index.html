@@ -71,6 +71,7 @@ body.sport-active main{max-width:none;padding:18px clamp(12px,2.2vw,36px) 30px}
 @media(max-width:1280px){.sport-layout{grid-template-columns:minmax(205px,245px) minmax(0,1fr)}.sport-side:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.sport-side:last-child .sport-panel{min-width:0}}
 @media(max-width:800px){.sport-layout{grid-template-columns:1fr}.sport-center{grid-row:1}.sport-side,.sport-side:last-child{grid-column:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sport-center #map,.streetview-box{height:58vh;min-height:380px}.sport-center #sport-map-slot{min-height:380px}}
 @media(max-width:530px){header{align-items:flex-start;flex-direction:column}.sport-side,.sport-side:last-child{grid-template-columns:1fr}.sport-center{padding:10px}.sport-center .controls{flex-wrap:wrap}.sport-center .controls button{flex:1 1 42%}.sport-hero h2{font-size:19px}.sport-center #map,.streetview-box{min-height:340px}.sport-center .streetview-controls{flex-wrap:wrap}}
+.sport-eta .sport-value{font-size:clamp(22px,2vw,30px);margin:5px 0 15px;color:#f2b078}.sport-eta .sport-value:nth-of-type(2){color:#b8cb70}
 </style></head><body>
 <header><h1>🚶 Esteira Virtual</h1><div class="mode-tabs"><button id="normal-mode" class="active">Mapa e rotas</button><button id="sport-mode">Modo esportivo</button><span id="connection">Conectando...</span></div></header>
 <main><div class="normal-view"><div class="stats">
@@ -94,6 +95,7 @@ body.sport-active main{max-width:none;padding:18px clamp(12px,2.2vw,36px) 30px}
 <div class="sport-panel"><h3>Sessão atual</h3><div class="sport-value"><span id="sp-session">0</span> <small>m</small></div><div class="sport-note">Tempo ativo: <span id="sp-time">00:00</span> · Ritmo: <span id="sp-pace">—</span> min/km</div></div>
 <div class="sport-panel"><h3>Conferência de sensores</h3><div class="sport-note">Pelos metros: <strong id="sp-derived">—</strong> km/h</div><div class="sport-note">Velocidade FTMS: <strong id="sp-ftms">—</strong> km/h</div><p class="sport-note" id="sp-check">Aguardando medições.</p><svg class="sport-chart" id="sp-chart-derived" viewBox="0 0 260 125"><path d="M0 100H260 M0 65H260 M0 30H260" stroke="#34455e" stroke-dasharray="3 5"/><polyline class="derived" points="0,105 260,105"/></svg></div>
 <div class="sport-panel"><h3>Estimativas</h3><div class="sport-value"><span id="sp-kcal">0</span> <small>kcal</small></div><div class="sport-note">IMC: <span id="sp-bmi">27,3</span> · Calorias estimadas, não medidas.</div></div>
+<div class="sport-panel sport-eta"><h3>Previsão de conclusão</h3><div class="sport-note">Na velocidade atual FTMS</div><div class="sport-value"><span id="sp-eta-ftms">—</span></div><div class="sport-note">Pela média da sessão</div><div class="sport-value"><span id="sp-eta-average">—</span></div><p class="sport-note" id="sp-eta-note">Estimativa para a distância restante, mantendo a velocidade indicada.</p></div>
 <div class="sport-panel"><h3>Progresso da rota</h3><div class="sport-value"><span id="sp-percent">0,0</span> <small>%</small></div><div class="sport-note" id="sp-remaining">— restantes</div></div>
 </aside></section>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -506,6 +508,13 @@ function sportProfile(){const h=Number(el('sp-height').value),w=Number(el('sp-we
 try{const p=JSON.parse(localStorage.getItem('esteira-sport-profile')||'{}');if(p.height)el('sp-height').value=p.height;if(p.weight)el('sp-weight').value=p.weight;}catch(e){}
 for(const id of ['sp-height','sp-weight'])el(id).addEventListener('change',()=>{localStorage.setItem('esteira-sport-profile',JSON.stringify(sportProfile()));renderSport();});
 function drawSportChart(id,key){const now=Date.now(),data=sportSamples.filter(x=>now-x.t<=600000&&Number.isFinite(x[key]));const max=Math.max(5,...data.map(x=>x[key]))*1.15;el(id).querySelector('polyline').setAttribute('points',data.length?data.map(x=>(260-Math.min(260,(now-x.t)/600000*260)).toFixed(1)+','+(105-x[key]/max*88).toFixed(1)).join(' '):'0,105 260,105');}
+function formatEta(seconds){
+ if(!Number.isFinite(seconds)||seconds<0)return '—';
+ const minutes=Math.ceil(seconds/60);
+ if(minutes===0)return 'Concluído';
+ const hours=Math.floor(minutes/60),mins=minutes%60;
+ return hours?(hours+'h '+String(mins).padStart(2,'0')+'min'):(minutes+' min');
+}
 function renderSport(){
  const p=sportProfile(),hours=movingSeconds/3600,avg=hours>0?currentProgress/1000/hours:0;
  el('sp-speed').textContent=fmtSport(speed);el('sp-average').textContent=fmtSport(avg);
@@ -518,6 +527,12 @@ function renderSport(){
  const diff=compared.length?compared.reduce((a,x)=>a+Math.abs(x.ftms-x.derived),0)/compared.length:null;
  el('sp-check').textContent=!connected?'Sem sinal FTMS.':compared.length<3?'Aguardando 3 intervalos válidos de distância (5 segundos).':diff<0.6?'Leituras coerentes. Diferença média: '+fmtSport(diff,2)+' km/h.':'Diferença média: '+fmtSport(diff,2)+' km/h. Verifique atrasos e precisão dos sensores.';
  el('sp-kcal').textContent=Math.round(sportKcal).toLocaleString('pt-BR');el('sp-bmi').textContent=fmtSport(p.weight/(p.height/100)**2);
+ const remaining=Math.max(0,totalDistance()-currentProgress);
+ const finished=totalDistance()>0&&remaining<1;
+ const eta=(kmh)=>finished?'Concluído':kmh>0.1?formatEta(remaining/1000/kmh*3600):'—';
+ el('sp-eta-ftms').textContent=connected?eta(speed):'—';
+ el('sp-eta-average').textContent=eta(avg);
+ el('sp-eta-note').textContent=finished?'Percurso concluído!':!connected?'Aguardando conexão FTMS. A média usa apenas tempo em movimento.':'Tempo restante estimado para '+Math.round(remaining).toLocaleString('pt-BR')+' m. A média considera apenas o tempo em movimento.';
  const pct=totalDistance()?Math.min(100,currentProgress/totalDistance()*100):0;el('sp-percent').textContent=fmtSport(pct);el('sp-remaining').textContent=Math.max(0,Math.round(totalDistance()-currentProgress)).toLocaleString('pt-BR')+' m restantes';
  drawSportChart('sp-chart-ftms','ftms');drawSportChart('sp-chart-derived','derived');
 }
