@@ -92,6 +92,9 @@ function applyBasemap(){
     paint:{'line-color':'#f7e6a1','line-width':['interpolate',['linear'],['zoom'],11,0.5,16,2.8],'line-opacity':0.8}},firstSymbol?.id);
   }
  }
+ if(map.getLayer('buildings-3d'))map.moveLayer('buildings-3d');
+ if(map.getLayer('route-line'))map.moveLayer('route-line');
+ if(map.getLayer('completed-line'))map.moveLayer('completed-line');
  el('imagery-status').textContent='Imagens MapTiler · requer internet';
 }
 el('basemap').onchange=applyBasemap;
