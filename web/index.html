@@ -18,11 +18,11 @@ select{padding:10px;border-radius:9px;background:#172239;color:white;border:1px 
 <main><div class="stats">
 <div class="card"><div class="muted">Velocidade</div><div class="number"><span id="speed">0,0</span> <small>km/h</small></div></div>
 <div class="card"><div class="muted">Distância da esteira</div><div class="number"><span id="distance">0</span> <small>m</small></div></div>
-<div class="card"><div class="muted">Progresso virtual</div><div class="number"><span id="progress">0</span> <small>m</small></div></div>
+<div class="card"><div class="muted">Progresso virtual</div><div class="number"><span id="progress">0</span> <small>m</small></div><div class="muted">Tempo em movimento: <span id="timer">00:00</span></div></div>
 </div>
 <div class="controls"><label>Rota: <select id="route"><option value="0">Parque Ibirapuera (exemplo)</option><option value="1">Copacabana (exemplo)</option></select></label>
 <button id="reset">Reiniciar percurso</button><span class="muted" id="note">O marcador avança conforme a distância medida pela esteira.</span></div>
-<div id="map"></div><p class="muted">Percursos ilustrativos sobre ruas reais, não navegação GPS. Os trechos são linhas de demonstração, não rotas verificadas para pedestres. O mapa usa internet para carregar os blocos do OpenStreetMap.</p>
+<div class="controls"><button id="choose">Escolher origem e destino</button><button id="follow">Câmera: seguindo</button><span id="routeinfo" class="muted">Clique em escolher origem e destino para criar uma rota.</span></div><div id="map"></div><p class="muted">Rotas personalizadas usam o serviço público OSRM com perfil de carro, não são verificadas para pedestres. Uso apenas virtual. Requer internet; a esteira não fornece GPS.</p>
 <p id="error" class="muted"></p></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -34,23 +34,43 @@ const map=L.map('map').setView(routes[0][0],15);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:19}).addTo(map);
 let line=L.polyline(routes[0],{color:'#338aff',weight:6}).addTo(map);
 let marker=L.circleMarker(routes[0][0],{radius:10,color:'#fff',fillColor:'#1acb9b',fillOpacity:1}).addTo(map);
-let baseline=null, latest=0, previous=null;
+let baseline=null, latest=0, previous=null, activeRoute=routes[0], follow=true, picking=false, selected=[], pins=[], movingSeconds=0, lastTick=Date.now(), lastSpeed=0, connected=false;
 const el=id=>document.getElementById(id);
 function meters(a,b){return map.distance(L.latLng(a),L.latLng(b));}
 function position(distance){
- const pts=routes[Number(el('route').value)];
+ const pts=activeRoute;
  const lengths=pts.slice(1).map((p,i)=>meters(pts[i],p));
  const total=lengths.reduce((a,b)=>a+b,0);
- let left=total?distance%total:0;
+ let left=Math.min(distance,total);
  for(let i=0;i<lengths.length;i++){
   if(left<=lengths[i]){let t=left/lengths[i];return [pts[i][0]+(pts[i+1][0]-pts[i][0])*t,pts[i][1]+(pts[i+1][1]-pts[i][1])*t];}
   left-=lengths[i];
  }
  return pts[pts.length-1];
 }
-function reset(){baseline=latest;previous=latest;el('progress').textContent='0';marker.setLatLng(routes[Number(el('route').value)][0]);}
+function reset(){baseline=latest;previous=latest;el('progress').textContent='0';marker.setLatLng(activeRoute[0]);movingSeconds=0;}
 el('reset').onclick=reset;
-el('route').onchange=()=>{map.removeLayer(line);line=L.polyline(routes[Number(el('route').value)],{color:'#338aff',weight:6}).addTo(map);map.fitBounds(line.getBounds(),{padding:[30,30]});reset();};
+function setRoute(points){activeRoute=points;map.removeLayer(line);line=L.polyline(points,{color:'#338aff',weight:6}).addTo(map);map.fitBounds(line.getBounds(),{padding:[30,30]});reset();}
+el('route').onchange=()=>{setRoute(routes[Number(el('route').value)]);el('routeinfo').textContent='Percurso ilustrativo.';};
+el('follow').onclick=()=>{follow=!follow;el('follow').textContent='Câmera: '+(follow?'seguindo':'livre');};
+el('choose').onclick=()=>{picking=true;selected=[];pins.forEach(p=>map.removeLayer(p));pins=[];el('routeinfo').textContent='Clique na origem e depois no destino.';};
+map.on('click',async e=>{
+ if(!picking)return;
+ selected.push(e.latlng);pins.push(L.marker(e.latlng).addTo(map));
+ if(selected.length<2){el('routeinfo').textContent='Clique no destino.';return;}
+ picking=false;el('routeinfo').textContent='Calculando rota...';
+ const [a,b]=selected;
+ const url='https://router.project-osrm.org/route/v1/driving/'+a.lng+','+a.lat+';'+b.lng+','+b.lat+'?overview=full&geometries=geojson';
+ try{
+  const response=await fetch(url);if(!response.ok)throw Error('HTTP '+response.status);
+  const result=await response.json();
+  if(result.code!=='Ok'||!result.routes?.length)throw Error('Rota não encontrada');
+  const points=result.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);
+  if(points.length<2)throw Error('Geometria insuficiente');
+  setRoute(points);el('routeinfo').textContent='Rota viária '+Math.round(result.routes[0].distance)+' m (carro; apenas simulação).';
+ }catch(err){el('routeinfo').textContent='Erro ao calcular: '+err.message;}
+});
+map.fitBounds(line.getBounds(),{padding:[30,30]});reset();};
 map.fitBounds(line.getBounds(),{padding:[30,30]});
 function update(s){
  el('connection').textContent=s.connected?'● Esteira conectada':'○ Desconectada / reconectando';
@@ -61,9 +81,10 @@ function update(s){
  previous=latest;
  const progress=Math.max(0,latest-baseline);
  el('progress').textContent=progress.toLocaleString('pt-BR');
- marker.setLatLng(position(progress));
+ const pos=position(progress);marker.setLatLng(pos);if(follow&&s.connected&&Number(s.speed)>0)map.panTo(pos,{animate:true,duration:0.5});lastSpeed=Number(s.speed||0);connected=!!s.connected;
  el('error').textContent=s.error?'Bluetooth: '+s.error:'';
 }
 function connect(){const ws=new WebSocket('ws://'+location.host+'/ws');ws.onmessage=e=>update(JSON.parse(e.data));ws.onclose=()=>{el('connection').textContent='○ Reconectando painel';setTimeout(connect,2000)};}
 connect();
+setInterval(()=>{const now=Date.now(),dt=Math.min(2,(now-lastTick)/1000);lastTick=now;if(connected&&lastSpeed>0.1)movingSeconds+=dt;const n=Math.floor(movingSeconds);el('timer').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');},1000);
 </script></body></html>
