@@ -172,3 +172,16 @@ python dashboard.py --device "BA:33:DD:19:E8:CF"
 ```
 
 A chave é exposta ao navegador por `/api/map-config` para carregamento dos tiles; nunca use token secreto (`sk.`) nesse campo. Restrinja o token público no painel Mapbox. **Mapbox tem franquias e possíveis cobranças conforme a conta e o uso**: verifique as condições do plano, não habilite faturamento se não desejar cobrança, e monitore o consumo. A qualidade das imagens varia por região. A integração ainda requer teste no navegador local.
+
+
+## PE3D: ortoimagem local sem cobrança por tiles
+
+O seletor **Provedor > PE3D (arquivo local)** lê `mapas/pe3d.mbtiles` pelo servidor local, sem token. Para gerar a partir do ZIP do PE3D:
+
+```powershell
+pip install rasterio pillow
+python convert_pe3d.py "SB-24-Z-D-VI-4-SO-C-IV.zip" "mapas/pe3d.mbtiles"
+python dashboard.py --device "BA:33:DD:19:E8:CF"
+```
+
+Alternativamente, copie um MBTiles já convertido para `mapas/pe3d.mbtiles`. O arquivo não deve ser versionado no GitHub (pode ser grande). O conversor gera tiles JPEG zoom 12–17. A ortoimagem cobre **somente a quadrícula baixada**, não o planeta; fora da área o mapa vetorial de ruas continua visível. A foto local funciona offline, mas a base OpenFreeMap, busca de cidades e roteamento Valhalla ainda exigem internet. Após copiar o MBTiles, reinicie o servidor e atualize o navegador. Respeite as condições de uso e atribuição do PE3D.
