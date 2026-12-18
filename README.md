@@ -140,3 +140,8 @@ python dashboard.py --device "BA:33:DD:19:E8:CF"
 A chave é lida no servidor local e enviada ao navegador para carregar as imagens; **não é uma credencial secreta** nesse modelo. Restrinja o uso da chave no painel do provedor, respeite limites do plano e não a adicione ao Git. Atribuições de MapTiler, OpenFreeMap e OpenStreetMap devem permanecer visíveis. Imagens são transmitidas pela internet e não são baixadas para uso offline. Consulte https://www.maptiler.com/terms/ e https://www.maptiler.com/copyright/.
 
 A opção **Relevo** continua desligada por padrão e pode ser ativada no modo 3D. Rotas pedestres, leitura FTMS e histórico em `historico.db` permanecem independentes do estilo do mapa.
+
+
+### Sobreposição de ruas no satélite
+
+No modo **Híbrido** ou **Satélite**, marque **Sobrepor linhas de rua** para desenhar vias vetoriais OpenFreeMap sobre as imagens MapTiler. O controle oferece intensidades **Discretas**, **Normais** e **Fortes**. As linhas ficam desligadas quando a opção é desmarcada; no modo **Ruas**, o mapa vetorial original já apresenta as vias. As linhas da rota pedestre e do percurso concluído permanecem acima da sobreposição. A precisão das linhas depende dos dados cartográficos e do alinhamento das imagens.
