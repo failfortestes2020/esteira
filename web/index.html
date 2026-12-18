@@ -27,16 +27,38 @@ input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;vertical-
 #history{margin-top:12px}.footnote{font-size:12px;line-height:1.7;margin:16px 0}
 @media(max-width:1000px){.workspace{grid-template-columns:1fr}.sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar .card:last-child{grid-column:1/-1}#map{height:65vh}}
 @media(max-width:650px){header{padding:15px 18px}h1{font-size:20px}.stats{gap:8px}.stats .card{padding:13px;min-height:105px}.number{font-size:25px}.number small{font-size:11px}.sidebar{grid-template-columns:1fr}.sidebar .card:last-child{grid-column:auto}#map{height:58vh;min-height:380px}.map-toolbar{flex-wrap:wrap}}
+
+.mode-tabs{display:flex;gap:8px;align-items:center}.mode-tabs button{background:#243852}.mode-tabs button.active{background:#2d7dff}
+.sport-layout{display:none;grid-template-columns:minmax(220px,270px) minmax(0,1fr) minmax(220px,270px);gap:14px;align-items:start}.sport-active .sport-layout{display:grid}.sport-active .normal-view{display:none}
+.sport-side{display:grid;gap:12px}.sport-panel{background:linear-gradient(145deg,#1a2b43,#111e30);border:1px solid #30435c;border-radius:15px;padding:16px;min-width:0}.sport-panel h3{margin:0 0 12px;color:#a8bed7;font-size:12px;text-transform:uppercase;letter-spacing:1px}.sport-value{font-size:32px;font-weight:780;letter-spacing:-1px}.sport-value small{font-size:12px;font-weight:500;color:#9eb2cc}.sport-note{font-size:12px;color:#9eb2cc}.sport-panel label{display:block;margin:10px 0;font-size:12px}.sport-panel input{display:block;width:100%;padding:9px;background:#101b2e;color:white;border:1px solid #41556d;border-radius:8px}.sport-chart{width:100%;height:125px}.sport-chart polyline{fill:none;stroke:#37c9f5;stroke-width:2.5;stroke-linejoin:round}.sport-chart .derived{stroke:#36d8ae}.sport-center{min-width:0}.sport-center #map{height:78vh;min-height:500px}.sport-center .controls button{flex:1}
+@media(max-width:1150px){.sport-layout{grid-template-columns:220px 1fr}.sport-side:last-child{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.sport-layout{grid-template-columns:1fr}.sport-center{grid-row:1}.sport-side,.sport-side:last-child{grid-column:auto;grid-template-columns:1fr 1fr}.sport-center #map{height:60vh}}
+@media(max-width:500px){.sport-side,.sport-side:last-child{grid-template-columns:1fr}.mode-tabs{flex-wrap:wrap}}
 </style></head><body>
-<header><h1>🚶 Esteira Virtual</h1><span id="connection">Conectando...</span></header>
-<main><div class="stats">
+<header><h1>🚶 Esteira Virtual</h1><div class="mode-tabs"><button id="normal-mode" class="active">Mapa e rotas</button><button id="sport-mode">Modo esportivo</button><span id="connection">Conectando...</span></div></header>
+<main><div class="normal-view"><div class="stats">
 <div class="card"><div class="muted">Velocidade</div><div class="number"><span id="speed">0,0</span> <small>km/h</small></div></div>
 <div class="card"><div class="muted">Distância da esteira</div><div class="number"><span id="distance">0</span> <small>m</small></div></div>
 <div class="card"><div class="muted">Progresso virtual</div><div class="number"><span id="progress">0</span> <small>m</small></div><div class="muted">Tempo em movimento: <span id="timer">00:00</span></div></div>
 </div>
 <div class="workspace"><aside class="sidebar"><section class="card"><h2 class="panel-title">Percurso e localização</h2><div class="controls"><label>Rota: <select id="route"><option value="0">Parque Ibirapuera (exemplo)</option><option value="1">Copacabana (exemplo)</option></select></label>
-<button id="reset">Reiniciar percurso</button><label>Buscar cidade <input id="city-query" type="search" placeholder="Ex.: Lisboa, Portugal" maxlength="120" style="padding:10px;border-radius:9px;background:#172239;color:white;border:1px solid #40516a;min-width:220px"></label><button id="city-search">Buscar</button><span id="city-status" class="muted" role="status"></span></div><div class="controls"><button id="choose">Escolher origem e destino</button><button id="follow">Câmera: seguindo</button><button id="view">Visão: 3D</button><label><input id="show-buildings" type="checkbox" checked> Prédios 3D</label></div></section><section class="card"><h2 class="panel-title">Camadas do mapa</h2><div class="controls"><label>Provedor <select id="provider"><option value="maptiler">MapTiler</option><option value="mapbox">Mapbox</option><option value="esri">Esri World Imagery</option><option value="openfree">OpenFreeMap (ruas)</option><option value="pe3d">PE3D (arquivo local)</option></select></label><label>Mapa <select id="basemap"><option value="hybrid">Híbrido (padrão)</option><option value="satellite">Satélite</option><option value="streets">Ruas</option></select></label><label><input id="roads-overlay" type="checkbox" checked> Sobrepor linhas de rua</label><label>Linhas <select id="roads-strength"><option value="subtle">Discretas</option><option value="normal" selected>Normais</option><option value="strong">Fortes</option></select></label><span id="imagery-status" class="muted"></span><span id="quality-note" class="muted"></span></div><details><summary>Configurações avançadas</summary><div class="controls"><button id="terrain">Relevo: desligado</button><label>Exagero <select id="exaggeration"><option value="1">1× real</option><option value="1.5" selected>1,5×</option><option value="2">2×</option></select></label><label>Qualidade <select id="quality"><option value="medium">Média</option><option value="high">Alta (imagem mais nítida)</option><option value="low">Baixa</option></select></label><span id="routeinfo" class="muted">Clique em escolher origem e destino para criar uma rota.</span></div></details></section></aside><div class="map-column"><div class="map-toolbar"><h2>Explorar percurso</h2><span class="muted" id="note">O marcador avança conforme a distância medida pela esteira.</span></div><div class="card progress-card"><div class="muted progress-head">Conclusão da rota: <strong id="percent">0%</strong> · Restam <strong id="remaining">—</strong></div><div class="progress-track"><div id="bar"></div></div><div class="controls"><button id="camera">Câmera: panorâmica</button><span id="direction" class="muted">Direção: —</span><button id="save">Salvar caminhada</button></div></div><div id="map"></div></div></div><section class="card" style="margin-top:12px"><strong>Histórico local de caminhadas</strong><div id="history" class="muted">Nenhuma caminhada salva.</div><p class="muted">Histórico armazenado no arquivo historico.db na pasta do projeto. Faça backup desse arquivo para preservar seus registros.</p></section><p class="muted footnote">Rotas personalizadas solicitadas ao serviço público Valhalla no perfil pedestre. A qualidade depende do mapeamento local; confirme a segurança dos caminhos antes de visitá-los. Uso virtual, sem GPS. Mapa híbrido com imagens MapTiler mediante chave própria, ruas OpenFreeMap e relevo opcional via tiles de elevação Terrarium (AWS Terrain Tiles). O relevo requer internet; os dados podem ter resolução limitada. A esteira não altera sua inclinação física.</p>
+<button id="reset">Reiniciar percurso</button><label>Buscar cidade <input id="city-query" type="search" placeholder="Ex.: Lisboa, Portugal" maxlength="120" style="padding:10px;border-radius:9px;background:#172239;color:white;border:1px solid #40516a;min-width:220px"></label><button id="city-search">Buscar</button><span id="city-status" class="muted" role="status"></span></div><div class="controls"><button id="choose">Escolher origem e destino</button><button id="follow">Câmera: seguindo</button><button id="view">Visão: 3D</button><label><input id="show-buildings" type="checkbox" checked> Prédios 3D</label></div></section><section class="card"><h2 class="panel-title">Camadas do mapa</h2><div class="controls"><label>Provedor <select id="provider"><option value="maptiler">MapTiler</option><option value="mapbox">Mapbox</option><option value="esri">Esri World Imagery</option><option value="openfree">OpenFreeMap (ruas)</option><option value="pe3d">PE3D (arquivo local)</option></select></label><label>Mapa <select id="basemap"><option value="hybrid">Híbrido (padrão)</option><option value="satellite">Satélite</option><option value="streets">Ruas</option></select></label><label><input id="roads-overlay" type="checkbox" checked> Sobrepor linhas de rua</label><label>Linhas <select id="roads-strength"><option value="subtle">Discretas</option><option value="normal" selected>Normais</option><option value="strong">Fortes</option></select></label><span id="imagery-status" class="muted"></span><span id="quality-note" class="muted"></span></div><details><summary>Configurações avançadas</summary><div class="controls"><button id="terrain">Relevo: desligado</button><label>Exagero <select id="exaggeration"><option value="1">1× real</option><option value="1.5" selected>1,5×</option><option value="2">2×</option></select></label><label>Qualidade <select id="quality"><option value="medium">Média</option><option value="high">Alta (imagem mais nítida)</option><option value="low">Baixa</option></select></label><span id="routeinfo" class="muted">Clique em escolher origem e destino para criar uma rota.</span></div></details></section></aside><div class="map-column"><div class="map-toolbar"><h2>Explorar percurso</h2><span class="muted" id="note">O marcador avança conforme a distância medida pela esteira.</span></div><div class="card progress-card"><div class="muted progress-head">Conclusão da rota: <strong id="percent">0%</strong> · Restam <strong id="remaining">—</strong></div><div class="progress-track"><div id="bar"></div></div><div class="controls"><button id="camera">Câmera: panorâmica</button><span id="direction" class="muted">Direção: —</span><button id="save">Salvar caminhada</button></div></div><div id="normal-map-slot"><div id="map"></div></div></div></div><section class="card" style="margin-top:12px"><strong>Histórico local de caminhadas</strong><div id="history" class="muted">Nenhuma caminhada salva.</div><p class="muted">Histórico armazenado no arquivo historico.db na pasta do projeto. Faça backup desse arquivo para preservar seus registros.</p></section><p class="muted footnote">Rotas personalizadas solicitadas ao serviço público Valhalla no perfil pedestre. A qualidade depende do mapeamento local; confirme a segurança dos caminhos antes de visitá-los. Uso virtual, sem GPS. Mapa híbrido com imagens MapTiler mediante chave própria, ruas OpenFreeMap e relevo opcional via tiles de elevação Terrarium (AWS Terrain Tiles). O relevo requer internet; os dados podem ter resolução limitada. A esteira não altera sua inclinação física.</p>
 <p id="error" class="muted"></p></main>
+</div><section class="sport-layout" aria-label="Modo esportivo">
+<aside class="sport-side">
+<div class="sport-panel"><h3>Velocidade FTMS</h3><div class="sport-value"><span id="sp-speed">0,0</span> <small>km/h</small></div><div id="sp-connection" class="sport-note">Aguardando conexão</div></div>
+<div class="sport-panel"><h3>Velocidade média da sessão</h3><div class="sport-value"><span id="sp-average">0,0</span> <small>km/h</small></div><p class="sport-note">Calculada pela distância FTMS e pelo tempo em movimento.</p></div>
+<div class="sport-panel"><h3>Histórico da velocidade</h3><svg class="sport-chart" id="sp-chart-ftms" viewBox="0 0 260 125"><path d="M0 100H260 M0 65H260 M0 30H260" stroke="#34455e" stroke-dasharray="3 5"/><polyline points="0,105 260,105"/></svg><div class="sport-note">Últimos 10 minutos</div></div>
+<div class="sport-panel"><h3>Meu perfil</h3><label>Altura (cm)<input id="sp-height" type="number" min="100" max="230" value="170"></label><label>Peso (kg)<input id="sp-weight" type="number" min="25" max="350" step="0.1" value="79"></label><p class="sport-note">Dados salvos somente neste navegador.</p></div>
+</aside>
+<div class="sport-center"><h2>Minha caminhada</h2><div id="sport-map-slot"></div><div class="controls"><button id="sp-follow">Câmera: seguindo</button><button id="sp-view">Visão: 3D</button><button id="sp-reset">Reiniciar</button><button id="sp-save">Salvar</button></div><p class="sport-note">Para mudar rota, cidade ou provedor, use a aba Mapa e rotas.</p></div>
+<aside class="sport-side">
+<div class="sport-panel"><h3>Distância total FTMS</h3><div class="sport-value"><span id="sp-distance">0</span> <small>m</small></div><div class="sport-note">Leitura bruta da esteira</div></div>
+<div class="sport-panel"><h3>Sessão atual</h3><div class="sport-value"><span id="sp-session">0</span> <small>m</small></div><div class="sport-note">Tempo ativo: <span id="sp-time">00:00</span> · Ritmo: <span id="sp-pace">—</span> min/km</div></div>
+<div class="sport-panel"><h3>Conferência de sensores</h3><div class="sport-note">Pelos metros: <strong id="sp-derived">—</strong> km/h</div><div class="sport-note">Velocidade FTMS: <strong id="sp-ftms">—</strong> km/h</div><p class="sport-note" id="sp-check">Aguardando medições.</p><svg class="sport-chart" id="sp-chart-derived" viewBox="0 0 260 125"><path d="M0 100H260 M0 65H260 M0 30H260" stroke="#34455e" stroke-dasharray="3 5"/><polyline class="derived" points="0,105 260,105"/></svg></div>
+<div class="sport-panel"><h3>Estimativas</h3><div class="sport-value"><span id="sp-kcal">0</span> <small>kcal</small></div><div class="sport-note">IMC: <span id="sp-bmi">27,3</span> · Calorias estimadas, não medidas.</div></div>
+<div class="sport-panel"><h3>Progresso da rota</h3><div class="sport-value"><span id="sp-percent">0,0</span> <small>%</small></div><div class="sport-note" id="sp-remaining">— restantes</div></div>
+</aside></section>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 const el=id=>document.getElementById(id);
@@ -314,7 +336,7 @@ el('camera').onclick=()=>{
  if(cameraMode==='first'&&!is3d){is3d=true;el('view').textContent='Visão: 3D';buildings();updateTerrain();}
  const pos=position(currentProgress);applyCamera(pos,currentProgress);
 };
-function reset(){lastBearing=headingAt(0);baseline=latest;previous=latest;movingSeconds=0;sessionStarted=new Date().toISOString();updateProgress(0);el('timer').textContent='00:00';el('progress').textContent='0';marker.setLngLat([activeRoute[0][1],activeRoute[0][0]]);}
+function reset(){sportSamples.length=0;sportAnchor=null;sportKcal=0;lastBearing=headingAt(0);baseline=latest;previous=latest;movingSeconds=0;sessionStarted=new Date().toISOString();updateProgress(0);el('timer').textContent='00:00';el('progress').textContent='0';marker.setLngLat([activeRoute[0][1],activeRoute[0][0]]);}
 function setRoute(points,label){activeRoute=points;routeLabel=label||'Percurso personalizado';lastBearing=headingAt(0);reset();drawRoute();}
 el('reset').onclick=reset;
 el('route').onchange=()=>{setRoute(routes[Number(el('route').value)],el('route').selectedOptions[0].textContent);el('routeinfo').textContent='Percurso ilustrativo.';};
@@ -349,6 +371,7 @@ function update(s){
  el('progress').textContent=progress.toLocaleString('pt-BR');
  updateProgress(progress);const pos=position(progress);marker.setLngLat([pos[1],pos[0]]);
  if(follow&&connected&&speed>0&&ready)applyCamera(pos,progress);
+ sampleSport();renderSport();
  el('error').textContent=s.error?'Bluetooth: '+s.error:'';
 }
 function connect(){
@@ -356,6 +379,42 @@ function connect(){
  ws.onmessage=e=>update(JSON.parse(e.data));
  ws.onclose=()=>{connected=false;el('connection').textContent='○ Reconectando painel';setTimeout(connect,2000);};
 }
+
+const sportSamples=[];let sportAnchor=null,sportKcal=0;
+const fmtSport=(n,d=1)=>Number.isFinite(n)?n.toFixed(d).replace('.',','):'—';
+function sportProfile(){const h=Number(el('sp-height').value),w=Number(el('sp-weight').value);return {height:h>=100&&h<=230?h:170,weight:w>=25&&w<=350?w:79};}
+try{const p=JSON.parse(localStorage.getItem('esteira-sport-profile')||'{}');if(p.height)el('sp-height').value=p.height;if(p.weight)el('sp-weight').value=p.weight;}catch(e){}
+for(const id of ['sp-height','sp-weight'])el(id).addEventListener('change',()=>{localStorage.setItem('esteira-sport-profile',JSON.stringify(sportProfile()));renderSport();});
+function drawSportChart(id,key){const now=Date.now(),data=sportSamples.filter(x=>now-x.t<=600000&&Number.isFinite(x[key]));const max=Math.max(5,...data.map(x=>x[key]))*1.15;el(id).querySelector('polyline').setAttribute('points',data.length?data.map(x=>(260-Math.min(260,(now-x.t)/600000*260)).toFixed(1)+','+(105-x[key]/max*88).toFixed(1)).join(' '):'0,105 260,105');}
+function renderSport(){
+ const p=sportProfile(),hours=movingSeconds/3600,avg=hours>0?currentProgress/1000/hours:0;
+ el('sp-speed').textContent=fmtSport(speed);el('sp-average').textContent=fmtSport(avg);
+ el('sp-distance').textContent=Math.round(latest).toLocaleString('pt-BR');el('sp-session').textContent=Math.round(currentProgress).toLocaleString('pt-BR');
+ el('sp-time').textContent=formatTime(movingSeconds);el('sp-pace').textContent=avg>0?fmtSport(60/avg):'—';
+ el('sp-connection').textContent=connected?'● Esteira conectada':'○ Esteira desconectada';
+ el('sp-ftms').textContent=connected?fmtSport(speed):'—';
+ const valid=sportSamples.filter(x=>Number.isFinite(x.derived));const last=valid[valid.length-1];el('sp-derived').textContent=last?fmtSport(last.derived):'—';
+ const compared=valid.filter(x=>Date.now()-x.t<120000&&x.ftms>0.5&&x.derived>0.5);
+ const diff=compared.length?compared.reduce((a,x)=>a+Math.abs(x.ftms-x.derived),0)/compared.length:null;
+ el('sp-check').textContent=!connected?'Sem sinal FTMS.':compared.length<3?'Aguardando 3 intervalos válidos de distância (5 segundos).':diff<0.6?'Leituras coerentes. Diferença média: '+fmtSport(diff,2)+' km/h.':'Diferença média: '+fmtSport(diff,2)+' km/h. Verifique atrasos e precisão dos sensores.';
+ el('sp-kcal').textContent=Math.round(sportKcal).toLocaleString('pt-BR');el('sp-bmi').textContent=fmtSport(p.weight/(p.height/100)**2);
+ const pct=totalDistance()?Math.min(100,currentProgress/totalDistance()*100):0;el('sp-percent').textContent=fmtSport(pct);el('sp-remaining').textContent=Math.max(0,Math.round(totalDistance()-currentProgress)).toLocaleString('pt-BR')+' m restantes';
+ drawSportChart('sp-chart-ftms','ftms');drawSportChart('sp-chart-derived','derived');
+}
+function sampleSport(){
+ const now=Date.now();if(!sportAnchor){sportAnchor={t:now,d:latest};return;}
+ if(now-sportAnchor.t<5000)return;
+ const dt=(now-sportAnchor.t)/1000,delta=latest-sportAnchor.d;
+ const derived=connected&&delta>=0&&delta<=dt*12?delta/dt*3.6:null;
+ sportSamples.push({t:now,ftms:connected?speed:null,derived});while(sportSamples.length>125||sportSamples.length&&now-sportSamples[0].t>600000)sportSamples.shift();
+ sportAnchor={t:now,d:latest};
+}
+function switchSport(on){document.body.classList.toggle('sport-active',on);el('normal-mode').classList.toggle('active',!on);el('sport-mode').classList.toggle('active',on);el(on?'sport-map-slot':'normal-map-slot').appendChild(el('map'));requestAnimationFrame(()=>{map.resize();renderSport();});}
+el('normal-mode').onclick=()=>switchSport(false);el('sport-mode').onclick=()=>switchSport(true);
+el('sp-follow').onclick=()=>{el('follow').click();el('sp-follow').textContent=el('follow').textContent;};
+el('sp-view').onclick=()=>{el('view').click();el('sp-view').textContent=el('view').textContent;};
+el('sp-reset').onclick=()=>el('reset').click();el('sp-save').onclick=()=>el('save').click();
+
 connect();loadImageryConfig();
-setInterval(()=>{const now=Date.now(),dt=Math.min(2,(now-lastTick)/1000);lastTick=now;if(connected&&speed>0.1)movingSeconds+=dt;const n=Math.floor(movingSeconds);el('timer').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');},1000);
+setInterval(()=>{const now=Date.now(),dt=Math.min(2,(now-lastTick)/1000);lastTick=now;if(connected&&speed>0.1){movingSeconds+=dt;const met=speed<3?2.5:speed<4?3:speed<5?3.5:speed<6?4.3:5;sportKcal+=met*3.5*sportProfile().weight/200*dt/60;}renderSport();const n=Math.floor(movingSeconds);el('timer').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');},1000);
 </script></body></html>
