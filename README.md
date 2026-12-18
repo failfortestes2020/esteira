@@ -145,3 +145,10 @@ A opção **Relevo** continua desligada por padrão e pode ser ativada no modo 3
 ### Sobreposição de ruas no satélite
 
 No modo **Híbrido** ou **Satélite**, marque **Sobrepor linhas de rua** para desenhar vias vetoriais OpenFreeMap sobre as imagens MapTiler. O controle oferece intensidades **Discretas**, **Normais** e **Fortes**. As linhas ficam desligadas quando a opção é desmarcada; no modo **Ruas**, o mapa vetorial original já apresenta as vias. As linhas da rota pedestre e do percurso concluído permanecem acima da sobreposição. A precisão das linhas depende dos dados cartográficos e do alinhamento das imagens.
+
+
+### Busca mundial de cidades e edifícios 3D
+
+O campo **Buscar cidade** utiliza a API de geocodificação MapTiler com a mesma chave `MAPTILER_API_KEY` do mapa híbrido. Digite uma cidade (preferencialmente com país) e pressione Enter ou **Buscar**. O mapa se desloca até o primeiro resultado, sem alterar a rota ativa; em seguida, use **Escolher origem e destino** para criar uma rota pedestre na região. A busca exige internet e está sujeita à cobertura e aos limites do plano MapTiler.
+
+A caixa **Prédios 3D** permite exibir ou ocultar as extrusões dos edifícios independentemente do relevo e do estilo do mapa. Desmarcar pode melhorar a visibilidade das imagens aéreas e o desempenho. O controle 2D/3D continua disponível.
