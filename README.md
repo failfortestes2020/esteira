@@ -152,3 +152,8 @@ No modo **Híbrido** ou **Satélite**, marque **Sobrepor linhas de rua** para de
 O campo **Buscar cidade** utiliza a API de geocodificação MapTiler com a mesma chave `MAPTILER_API_KEY` do mapa híbrido. Digite uma cidade (preferencialmente com país) e pressione Enter ou **Buscar**. O mapa se desloca até o primeiro resultado, sem alterar a rota ativa; em seguida, use **Escolher origem e destino** para criar uma rota pedestre na região. A busca exige internet e está sujeita à cobertura e aos limites do plano MapTiler.
 
 A caixa **Prédios 3D** permite exibir ou ocultar as extrusões dos edifícios independentemente do relevo e do estilo do mapa. Desmarcar pode melhorar a visibilidade das imagens aéreas e o desempenho. O controle 2D/3D continua disponível.
+
+
+### Qualidade Alta (experimental)
+
+O seletor **Qualidade** agora inclui **Alta** além de **Média** e **Baixa**. O modo Alta reduz a inclinação da câmera de acompanhamento (aproximadamente 48° em primeira pessoa, 45° em panorâmica) e evita zoom excessivo, para reduzir a ampliação e o borrão das imagens de satélite. A renderização do mapa utiliza antialiasing. A camada raster usa interpolação linear. Essas mudanças não aumentam a resolução nativa das imagens MapTiler; a nitidez real depende da cobertura da região. Teste o desempenho na GPU integrada Ryzen 5 4600G e use Média ou Baixa se necessário.
