@@ -57,15 +57,33 @@ async def pedestrian_route(request):
             if not (-90 <= lat <= 90 and -180 <= lon <= 180):
                 raise ValueError("Coordenadas inválidas")
             clean.append({"lat": lat, "lon": lon})
-        async with ClientSession(timeout=ClientTimeout(total=20)) as session:
-            async with session.get(
+        route_request = {
+            "locations": clean,
+            "costing": "pedestrian",
+            "directions_options": {"units": "kilometers"},
+        }
+        async with ClientSession(timeout=ClientTimeout(total=25)) as session:
+            async with session.post(
                 "https://valhalla1.openstreetmap.de/route",
-                params={"json": json.dumps({"locations": clean, "costing": "pedestrian",
-                                            "directions_options": {"units": "kilometers"}})},
+                json=route_request,
+                headers={"X-Client-Id": "esteira-virtual-local"},
             ) as response:
+                raw = await response.text()
+                try:
+                    result = json.loads(raw)
+                except json.JSONDecodeError:
+                    return web.json_response(
+                        {"error": f"Servidor de rotas retornou resposta inválida (HTTP {response.status})"},
+                        status=502,
+                    )
                 if response.status != 200:
-                    return web.json_response({"error": f"Serviço de rotas indisponível (HTTP {response.status})"}, status=502)
-                result = await response.json()
+                    detail = result.get("error") or result.get("message") or result.get("status_message")
+                    if not isinstance(detail, str):
+                        detail = "Falha ao calcular o percurso"
+                    return web.json_response(
+                        {"error": f"Valhalla HTTP {response.status}: {detail[:240]}"},
+                        status=422 if response.status == 400 else 502,
+                    )
         legs = result.get("trip", {}).get("legs", [])
         if not legs:
             raise ValueError("Nenhuma rota pedestre encontrada")
