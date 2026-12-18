@@ -70,7 +70,6 @@ map.on('click',async e=>{
   setRoute(points);el('routeinfo').textContent='Rota viária '+Math.round(result.routes[0].distance)+' m (carro; apenas simulação).';
  }catch(err){el('routeinfo').textContent='Erro ao calcular: '+err.message;}
 });
-map.fitBounds(line.getBounds(),{padding:[30,30]});reset();};
 map.fitBounds(line.getBounds(),{padding:[30,30]});
 function update(s){
  el('connection').textContent=s.connected?'● Esteira conectada':'○ Desconectada / reconectando';
