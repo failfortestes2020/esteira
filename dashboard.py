@@ -54,6 +54,46 @@ async def local_tile(request):
         raise web.HTTPNotFound(text="Fora da cobertura local")
     return web.Response(body=data, content_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
 
+async def mapillary_nearby(request):
+    """Find a nearby Mapillary image without exposing the access token to the browser."""
+    token = os.environ.get("MAPILLARY_ACCESS_TOKEN", "").strip()
+    if not token:
+        return web.json_response({"error": "Configure MAPILLARY_ACCESS_TOKEN no PowerShell."}, status=503)
+    try:
+        lat = float(request.query["lat"])
+        lon = float(request.query["lon"])
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError()
+    except (KeyError, ValueError):
+        return web.json_response({"error": "Coordenadas inválidas."}, status=400)
+    # Bounding box ~100 m; image coordinates are checked again for proximity.
+    from math import cos, radians, hypot
+    dlat = 0.001
+    dlon = min(0.01, dlat / max(0.1, abs(cos(radians(lat)))))
+    params = {"access_token": token, "fields": "id,computed_geometry", "bbox": f"{lon-dlon},{lat-dlat},{lon+dlon},{lat+dlat}", "limit": "50"}
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=12)) as session:
+            async with session.get("https://graph.mapillary.com/images", params=params) as response:
+                if response.status != 200:
+                    return web.json_response({"error": f"Mapillary HTTP {response.status}. Verifique token e permissões."}, status=502)
+                payload = await response.json()
+        candidates = []
+        for item in payload.get("data", []):
+            coords = (item.get("computed_geometry") or {}).get("coordinates", [])
+            if len(coords) != 2 or not str(item.get("id", "")).isdigit():
+                continue
+            dx = (float(coords[0])-lon)*111320*cos(radians(lat))
+            dy = (float(coords[1])-lat)*111320
+            distance = hypot(dx, dy)
+            if distance <= 120:
+                candidates.append((distance, item["id"]))
+        if not candidates:
+            return web.json_response({"found": False})
+        distance, image_id = min(candidates)
+        return web.json_response({"found": True, "image_id": image_id, "distance_m": round(distance)})
+    except Exception:
+        return web.json_response({"error": "Não foi possível consultar o Mapillary."}, status=502)
+
 async def map_config(_request):
     # Chave pública de tiles; limite o domínio/uso no painel MapTiler.
     return web.json_response({"maptiler_key": os.environ.get("MAPTILER_API_KEY", ""), "mapbox_token": os.environ.get("MAPBOX_ACCESS_TOKEN", ""), "esri_token": os.environ.get("ESRI_API_KEY", ""), "google_maps_key": os.environ.get("GOOGLE_MAPS_API_KEY", ""), "local_map": LOCAL_MAP.is_file()})
@@ -255,6 +295,7 @@ def main():
     app.router.add_get("/", index)
     app.router.add_get("/api/status", status)
     app.router.add_get("/api/map-config", map_config)
+    app.router.add_get("/api/mapillary/nearby", mapillary_nearby)
     app.router.add_get("/api/local-tiles/{z}/{x}/{y}.jpg", local_tile)
     app.router.add_get("/api/history", history_list)
     app.router.add_post("/api/history", history_save)
