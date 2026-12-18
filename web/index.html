@@ -22,7 +22,7 @@ select{padding:10px;border-radius:9px;background:#172239;color:white;border:1px 
 </div>
 <div class="controls"><label>Rota: <select id="route"><option value="0">Parque Ibirapuera (exemplo)</option><option value="1">Copacabana (exemplo)</option></select></label>
 <button id="reset">Reiniciar percurso</button><label>Buscar cidade <input id="city-query" type="search" placeholder="Ex.: Lisboa, Portugal" maxlength="120" style="padding:10px;border-radius:9px;background:#172239;color:white;border:1px solid #40516a;min-width:220px"></label><button id="city-search">Buscar</button><span id="city-status" class="muted" role="status"></span><span class="muted" id="note">O marcador avança conforme a distância medida pela esteira.</span></div>
-<div class="controls"><button id="choose">Escolher origem e destino</button><button id="follow">Câmera: seguindo</button><button id="view">Visão: 3D</button><label><input id="show-buildings" type="checkbox" checked> Prédios 3D</label><label>Mapa <select id="basemap"><option value="hybrid">Híbrido (padrão)</option><option value="satellite">Satélite</option><option value="streets">Ruas</option></select></label><label><input id="roads-overlay" type="checkbox" checked> Sobrepor linhas de rua</label><label>Linhas <select id="roads-strength"><option value="subtle">Discretas</option><option value="normal" selected>Normais</option><option value="strong">Fortes</option></select></label><span id="imagery-status" class="muted"></span><span id="quality-note" class="muted"></span><button id="terrain">Relevo: desligado</button><label>Exagero <select id="exaggeration"><option value="1">1× real</option><option value="1.5" selected>1,5×</option><option value="2">2×</option></select></label><label>Qualidade <select id="quality"><option value="medium">Média</option><option value="high">Alta (imagem mais nítida)</option><option value="low">Baixa</option></select></label><span id="routeinfo" class="muted">Clique em escolher origem e destino para criar uma rota.</span></div><div class="card" style="margin-bottom:12px"><div class="muted">Conclusão da rota: <strong id="percent">0%</strong> · Restam <strong id="remaining">—</strong></div><div style="height:12px;background:#33445c;border-radius:12px;overflow:hidden;margin-top:9px"><div id="bar" style="height:100%;width:0%;background:#14cfa5;transition:width .4s"></div></div><div class="controls"><button id="camera">Câmera: panorâmica</button><span id="direction" class="muted">Direção: —</span><button id="save">Salvar caminhada</button></div></div><div id="map"></div><section class="card" style="margin-top:12px"><strong>Histórico local de caminhadas</strong><div id="history" class="muted">Nenhuma caminhada salva.</div><p class="muted">Histórico armazenado no arquivo historico.db na pasta do projeto. Faça backup desse arquivo para preservar seus registros.</p></section><p class="muted">Rotas personalizadas solicitadas ao serviço público Valhalla no perfil pedestre. A qualidade depende do mapeamento local; confirme a segurança dos caminhos antes de visitá-los. Uso virtual, sem GPS. Mapa híbrido com imagens MapTiler mediante chave própria, ruas OpenFreeMap e relevo opcional via tiles de elevação Terrarium (AWS Terrain Tiles). O relevo requer internet; os dados podem ter resolução limitada. A esteira não altera sua inclinação física.</p>
+<div class="controls"><button id="choose">Escolher origem e destino</button><button id="follow">Câmera: seguindo</button><button id="view">Visão: 3D</button><label><input id="show-buildings" type="checkbox" checked> Prédios 3D</label><label>Provedor <select id="provider"><option value="maptiler">MapTiler</option><option value="mapbox">Mapbox</option><option value="openfree">OpenFreeMap (ruas)</option></select></label><label>Mapa <select id="basemap"><option value="hybrid">Híbrido (padrão)</option><option value="satellite">Satélite</option><option value="streets">Ruas</option></select></label><label><input id="roads-overlay" type="checkbox" checked> Sobrepor linhas de rua</label><label>Linhas <select id="roads-strength"><option value="subtle">Discretas</option><option value="normal" selected>Normais</option><option value="strong">Fortes</option></select></label><span id="imagery-status" class="muted"></span><span id="quality-note" class="muted"></span><button id="terrain">Relevo: desligado</button><label>Exagero <select id="exaggeration"><option value="1">1× real</option><option value="1.5" selected>1,5×</option><option value="2">2×</option></select></label><label>Qualidade <select id="quality"><option value="medium">Média</option><option value="high">Alta (imagem mais nítida)</option><option value="low">Baixa</option></select></label><span id="routeinfo" class="muted">Clique em escolher origem e destino para criar uma rota.</span></div><div class="card" style="margin-bottom:12px"><div class="muted">Conclusão da rota: <strong id="percent">0%</strong> · Restam <strong id="remaining">—</strong></div><div style="height:12px;background:#33445c;border-radius:12px;overflow:hidden;margin-top:9px"><div id="bar" style="height:100%;width:0%;background:#14cfa5;transition:width .4s"></div></div><div class="controls"><button id="camera">Câmera: panorâmica</button><span id="direction" class="muted">Direção: —</span><button id="save">Salvar caminhada</button></div></div><div id="map"></div><section class="card" style="margin-top:12px"><strong>Histórico local de caminhadas</strong><div id="history" class="muted">Nenhuma caminhada salva.</div><p class="muted">Histórico armazenado no arquivo historico.db na pasta do projeto. Faça backup desse arquivo para preservar seus registros.</p></section><p class="muted">Rotas personalizadas solicitadas ao serviço público Valhalla no perfil pedestre. A qualidade depende do mapeamento local; confirme a segurança dos caminhos antes de visitá-los. Uso virtual, sem GPS. Mapa híbrido com imagens MapTiler mediante chave própria, ruas OpenFreeMap e relevo opcional via tiles de elevação Terrarium (AWS Terrain Tiles). O relevo requer internet; os dados podem ter resolução limitada. A esteira não altera sua inclinação física.</p>
 <p id="error" class="muted"></p></main>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
@@ -35,7 +35,7 @@ let activeRoute=routes[0],latest=0,baseline=null,previous=null,follow=true,is3d=
 const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[activeRoute[0][1],activeRoute[0][0]],zoom:15,pitch:60,bearing:0,antialias:true,maxPitch:75});
 map.addControl(new maplibregl.NavigationControl(),'top-left');
 const marker=new maplibregl.Marker({color:'#14cfa5'}).setLngLat([activeRoute[0][1],activeRoute[0][0]]).addTo(map);
-let pins=[],routeLength=0,routeLabel='Percurso ilustrativo',sessionStarted=new Date().toISOString(),currentProgress=0,cameraClose=false,cameraMode='panorama',lastBearing=0,terrainEnabled=false,imageryKey='',basemapMode='hybrid';
+let pins=[],routeLength=0,routeLabel='Percurso ilustrativo',sessionStarted=new Date().toISOString(),currentProgress=0,cameraClose=false,cameraMode='panorama',lastBearing=0,terrainEnabled=false,imageryKey='',mapboxToken='',basemapMode='hybrid';
 function lineData(points){return {type:'Feature',geometry:{type:'LineString',coordinates:points.map(p=>[p[1],p[0]])},properties:{}};}
 function drawRoute(){
  if(!ready)return;
@@ -62,6 +62,9 @@ async function loadImageryConfig(){
   if(!response.ok)throw Error('configuração indisponível');
   const config=await response.json();
   imageryKey=config.maptiler_key||'';
+  mapboxToken=config.mapbox_token||'';
+  const selected=localStorage.getItem('esteira-provider');
+  if(['maptiler','mapbox','openfree'].includes(selected))el('provider').value=selected;
   if(ready)applyBasemap();
  }catch(err){el('imagery-status').textContent='Imagens: '+err.message;}
 }
@@ -72,8 +75,8 @@ function updateRoadOverlay(){
  if(!ready)return;
  removeRoadOverlay();
  const mode=el('basemap').value;
- const show=el('roads-overlay').checked && mode!=='streets' && !!imageryKey;
- el('roads-overlay').disabled=mode==='streets'||!imageryKey;
+ const show=el('roads-overlay').checked && mode!=='streets' && !!providerConfig();
+ el('roads-overlay').disabled=mode==='streets'||!providerConfig();
  el('roads-strength').disabled=!show;
  if(!show)return;
  const sourceLayer=(map.getStyle().layers||[]).find(l=>l['source-layer']==='transportation'&&l.source);
@@ -98,30 +101,42 @@ function updateRoadOverlay(){
  // A rota percorrida continua em destaque.
  for(const id of ['route-line','completed-line'])if(map.getLayer(id))map.moveLayer(id);
 }
+// Provedores isolados: para incluir outro, adicione uma entrada ao registro.
+const providers={
+ maptiler:{label:'MapTiler',available:()=>!!imageryKey,
+  url:()=> 'https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key='+encodeURIComponent(imageryKey),
+  attribution:'© <a href="https://www.maptiler.com/copyright/" target="_blank">MapTiler</a>'},
+ mapbox:{label:'Mapbox',available:()=>!!mapboxToken,
+  url:()=> 'https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg90?access_token='+encodeURIComponent(mapboxToken),
+  attribution:'© <a href="https://www.mapbox.com/about/maps/" target="_blank">Mapbox</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'}
+};
+function providerConfig(){
+ const id=el('provider').value;
+ return providers[id]?.available()?providers[id]:null;
+}
 function applyBasemap(){
  if(!ready)return;
- const requested=el('basemap').value;
  if(map.getLayer('satellite-imagery'))map.removeLayer('satellite-imagery');
  removeRoadOverlay();
- if(!imageryKey){
-  el('imagery-status').textContent=requested==='streets'?'':'Configure MAPTILER_API_KEY para ativar imagens reais; exibindo ruas.';
+ const requested=el('basemap').value,provider=providerConfig();
+ if(requested==='streets'||!provider){
+  el('imagery-status').textContent=requested==='streets'?'Ruas vetoriais OpenFreeMap':el('provider').value==='openfree'?'OpenFreeMap: apenas ruas':'Configure a chave do provedor escolhido; exibindo ruas.';
   updateRoadOverlay();return;
  }
- if(requested==='streets'){
-  el('imagery-status').textContent='';
-  updateRoadOverlay();return;
- }
- if(!map.getSource('satellite-imagery')){
-  map.addSource('satellite-imagery',{type:'raster',
-   tiles:['https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key='+encodeURIComponent(imageryKey)],
-   tileSize:512,maxzoom:20,attribution:'© <a href="https://www.maptiler.com/copyright/" target="_blank">MapTiler</a>'});
+ const sourceId='satellite-'+el('provider').value;
+ if(!map.getSource(sourceId)){
+  map.addSource(sourceId,{type:'raster',tiles:[provider.url()],tileSize:512,maxzoom:20,attribution:provider.attribution});
  }
  const firstSymbol=(map.getStyle().layers||[]).find(l=>l.type==='symbol');
- map.addLayer({id:'satellite-imagery',type:'raster',source:'satellite-imagery',paint:{'raster-opacity':1,'raster-resampling':'linear'}},firstSymbol?.id);
+ map.addLayer({id:'satellite-imagery',type:'raster',source:sourceId,paint:{'raster-opacity':1,'raster-resampling':'linear'}},firstSymbol?.id);
  if(map.getLayer('buildings-3d'))map.moveLayer('buildings-3d',firstSymbol?.id);
  updateRoadOverlay();
- el('imagery-status').textContent='Imagens MapTiler · requer internet';
+ el('imagery-status').textContent='Imagens '+provider.label+' · internet necessária';
 }
+el('provider').onchange=()=>{
+ localStorage.setItem('esteira-provider',el('provider').value);
+ applyBasemap();
+};
 el('basemap').onchange=applyBasemap;
 el('quality').onchange=()=>{
  const high=el('quality').value==='high';
