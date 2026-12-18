@@ -2,3 +2,6 @@
 __pycache__/
 *.pyc
 .env
+historico.db
+historico.db-shm
+historico.db-wal
