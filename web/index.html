@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Esteira Virtual</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0e1525;color:#f4f7fb;font:16px system-ui,Arial}
 header{padding:22px 5%;display:flex;justify-content:space-between;align-items:center}
@@ -22,68 +22,101 @@ select{padding:10px;border-radius:9px;background:#172239;color:white;border:1px 
 </div>
 <div class="controls"><label>Rota: <select id="route"><option value="0">Parque Ibirapuera (exemplo)</option><option value="1">Copacabana (exemplo)</option></select></label>
 <button id="reset">Reiniciar percurso</button><span class="muted" id="note">O marcador avança conforme a distância medida pela esteira.</span></div>
-<div class="controls"><button id="choose">Escolher origem e destino</button><button id="follow">Câmera: seguindo</button><span id="routeinfo" class="muted">Clique em escolher origem e destino para criar uma rota.</span></div><div id="map"></div><p class="muted">Rotas personalizadas usam o serviço público OSRM com perfil de carro, não são verificadas para pedestres. Uso apenas virtual. Requer internet; a esteira não fornece GPS.</p>
+<div class="controls"><button id="choose">Escolher origem e destino</button><button id="follow">Câmera: seguindo</button><button id="view">Visão: 3D</button><label>Qualidade <select id="quality"><option value="medium">Média</option><option value="low">Baixa</option></select></label><span id="routeinfo" class="muted">Clique em escolher origem e destino para criar uma rota.</span></div><div id="map"></div><p class="muted">Rotas personalizadas solicitadas ao serviço público Valhalla no perfil pedestre. A qualidade depende do mapeamento local; confirme a segurança dos caminhos antes de visitá-los. Uso virtual, sem GPS. Mapa 3D com edifícios disponíveis na base de dados.</p>
 <p id="error" class="muted"></p></main>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
+const el=id=>document.getElementById(id);
 const routes=[
-[[ -23.5879,-46.6576],[-23.5872,-46.6559],[-23.5861,-46.6547],[-23.5848,-46.6541],[-23.5837,-46.6548],[-23.5833,-46.6563]],
+[[-23.5879,-46.6576],[-23.5872,-46.6559],[-23.5861,-46.6547],[-23.5848,-46.6541],[-23.5837,-46.6548]],
 [[-22.9711,-43.1825],[-22.9706,-43.1804],[-22.9701,-43.1783],[-22.9695,-43.1762],[-22.9688,-43.1742]]
 ];
-const map=L.map('map').setView(routes[0][0],15);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:19}).addTo(map);
-let line=L.polyline(routes[0],{color:'#338aff',weight:6}).addTo(map);
-let marker=L.circleMarker(routes[0][0],{radius:10,color:'#fff',fillColor:'#1acb9b',fillOpacity:1}).addTo(map);
-let baseline=null, latest=0, previous=null, activeRoute=routes[0], follow=true, picking=false, selected=[], pins=[], movingSeconds=0, lastTick=Date.now(), lastSpeed=0, connected=false;
-const el=id=>document.getElementById(id);
-function meters(a,b){return map.distance(L.latLng(a),L.latLng(b));}
-function position(distance){
- const pts=activeRoute;
- const lengths=pts.slice(1).map((p,i)=>meters(pts[i],p));
- const total=lengths.reduce((a,b)=>a+b,0);
- let left=Math.min(distance,total);
- for(let i=0;i<lengths.length;i++){
-  if(left<=lengths[i]){let t=left/lengths[i];return [pts[i][0]+(pts[i+1][0]-pts[i][0])*t,pts[i][1]+(pts[i+1][1]-pts[i][1])*t];}
-  left-=lengths[i];
- }
- return pts[pts.length-1];
+let activeRoute=routes[0],latest=0,baseline=null,previous=null,follow=true,is3d=true,picking=false,selected=[],speed=0,connected=false,movingSeconds=0,lastTick=Date.now(),ready=false;
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[activeRoute[0][1],activeRoute[0][0]],zoom:15,pitch:60,bearing:0,antialias:false,maxPitch:75});
+map.addControl(new maplibregl.NavigationControl(),'top-left');
+const marker=new maplibregl.Marker({color:'#14cfa5'}).setLngLat([activeRoute[0][1],activeRoute[0][0]]).addTo(map);
+let pins=[];
+function lineData(points){return {type:'Feature',geometry:{type:'LineString',coordinates:points.map(p=>[p[1],p[0]])},properties:{}};}
+function drawRoute(){
+ if(!ready)return;
+ map.getSource('route').setData(lineData(activeRoute));
+ const bounds=new maplibregl.LngLatBounds();
+ activeRoute.forEach(p=>bounds.extend([p[1],p[0]]));
+ map.fitBounds(bounds,{padding:65,maxZoom:16,duration:600,pitch:is3d?60:0});
 }
-function reset(){baseline=latest;previous=latest;el('progress').textContent='0';marker.setLatLng(activeRoute[0]);movingSeconds=0;}
+function buildings(){
+ if(!ready)return;
+ if(map.getLayer('buildings-3d'))map.removeLayer('buildings-3d');
+ if(!is3d)return;
+ const layers=map.getStyle().layers||[];
+ const sourceLayer=layers.find(l=>l['source-layer']==='building');
+ if(!sourceLayer)return;
+ map.addLayer({id:'buildings-3d',type:'fill-extrusion',source:sourceLayer.source,'source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#9baec2','fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],12],'fill-extrusion-base':0,'fill-extrusion-opacity':0.72}});
+}
+map.on('load',()=>{
+ map.addSource('route',{type:'geojson',data:lineData(activeRoute)});
+ map.addLayer({id:'route-line',type:'line',source:'route',paint:{'line-color':'#147bff','line-width':6,'line-opacity':0.95}});
+ ready=true;buildings();drawRoute();
+});
+map.on('error',e=>{el('routeinfo').textContent='Mapa: '+(e.error?.message||'erro ao carregar');});
+const rad=x=>x*Math.PI/180;
+function meters(a,b){
+ const dLat=rad(b[0]-a[0]),dLon=rad(b[1]-a[1]);
+ const t=Math.sin(dLat/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dLon/2)**2;
+ return 12742000*Math.asin(Math.min(1,Math.sqrt(t)));
+}
+function position(distance){
+ let remaining=Math.max(0,distance);
+ for(let i=1;i<activeRoute.length;i++){
+  const a=activeRoute[i-1],b=activeRoute[i],length=meters(a,b);
+  if(remaining<=length){const t=length?remaining/length:0;return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];}
+  remaining-=length;
+ }
+ return activeRoute[activeRoute.length-1];
+}
+function totalDistance(){return activeRoute.slice(1).reduce((sum,p,i)=>sum+meters(activeRoute[i],p),0);}
+function reset(){baseline=latest;previous=latest;movingSeconds=0;el('timer').textContent='00:00';el('progress').textContent='0';marker.setLngLat([activeRoute[0][1],activeRoute[0][0]]);}
+function setRoute(points){activeRoute=points;reset();drawRoute();}
 el('reset').onclick=reset;
-function setRoute(points){activeRoute=points;map.removeLayer(line);line=L.polyline(points,{color:'#338aff',weight:6}).addTo(map);map.fitBounds(line.getBounds(),{padding:[30,30]});reset();}
 el('route').onchange=()=>{setRoute(routes[Number(el('route').value)]);el('routeinfo').textContent='Percurso ilustrativo.';};
 el('follow').onclick=()=>{follow=!follow;el('follow').textContent='Câmera: '+(follow?'seguindo':'livre');};
-el('choose').onclick=()=>{picking=true;selected=[];pins.forEach(p=>map.removeLayer(p));pins=[];el('routeinfo').textContent='Clique na origem e depois no destino.';};
+el('view').onclick=()=>{is3d=!is3d;el('view').textContent='Visão: '+(is3d?'3D':'2D');map.easeTo({pitch:is3d?60:0,duration:700});buildings();};
+el('quality').onchange=()=>{map.setMaxPitch(el('quality').value==='low'?55:75);if(is3d)map.easeTo({pitch:el('quality').value==='low'?45:60});};
+el('choose').onclick=()=>{picking=true;selected=[];pins.forEach(p=>p.remove());pins=[];el('routeinfo').textContent='Clique na origem e depois no destino.';};
 map.on('click',async e=>{
  if(!picking)return;
- selected.push(e.latlng);pins.push(L.marker(e.latlng).addTo(map));
- if(selected.length<2){el('routeinfo').textContent='Clique no destino.';return;}
- picking=false;el('routeinfo').textContent='Calculando rota...';
+ selected.push(e.lngLat);pins.push(new maplibregl.Marker({color:'#ffbb44'}).setLngLat(e.lngLat).addTo(map));
+ if(selected.length<2){el('routeinfo').textContent='Agora clique no destino.';return;}
+ picking=false;el('routeinfo').textContent='Calculando percurso para pedestres...';
  const [a,b]=selected;
- const url='https://router.project-osrm.org/route/v1/driving/'+a.lng+','+a.lat+';'+b.lng+','+b.lat+'?overview=full&geometries=geojson';
+ const payload={locations:[{lat:a.lat,lon:a.lng},{lat:b.lat,lon:b.lng}],costing:'pedestrian',directions_options:{units:'kilometers'}};
  try{
-  const response=await fetch(url);if(!response.ok)throw Error('HTTP '+response.status);
+  const response=await fetch('/api/route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const result=await response.json();
-  if(result.code!=='Ok'||!result.routes?.length)throw Error('Rota não encontrada');
-  const points=result.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);
-  if(points.length<2)throw Error('Geometria insuficiente');
-  setRoute(points);el('routeinfo').textContent='Rota viária '+Math.round(result.routes[0].distance)+' m (carro; apenas simulação).';
- }catch(err){el('routeinfo').textContent='Erro ao calcular: '+err.message;}
+  if(!response.ok)throw Error(result.error||'Falha no roteamento');
+  if(!Array.isArray(result.points)||result.points.length<2)throw Error('Rota inválida');
+  setRoute(result.points);
+  el('routeinfo').textContent='Rota pedestre: '+Math.round(result.distance_m)+' m · faltam '+Math.round(totalDistance())+' m';
+ }catch(err){el('routeinfo').textContent='Erro: '+err.message;}
 });
-map.fitBounds(line.getBounds(),{padding:[30,30]});
 function update(s){
  el('connection').textContent=s.connected?'● Esteira conectada':'○ Desconectada / reconectando';
- el('speed').textContent=Number(s.speed||0).toFixed(1).replace('.',',');
- latest=Number(s.distance||0);
- el('distance').textContent=latest.toLocaleString('pt-BR');
- if(baseline===null || (previous!==null && latest<previous))baseline=latest;
+ speed=Number(s.speed||0);connected=!!s.connected;
+ el('speed').textContent=speed.toFixed(1).replace('.',',');
+ latest=Number(s.distance||0);el('distance').textContent=latest.toLocaleString('pt-BR');
+ if(baseline===null||(previous!==null&&latest<previous))baseline=latest;
  previous=latest;
  const progress=Math.max(0,latest-baseline);
  el('progress').textContent=progress.toLocaleString('pt-BR');
- const pos=position(progress);marker.setLatLng(pos);if(follow&&s.connected&&Number(s.speed)>0)map.panTo(pos,{animate:true,duration:0.5});lastSpeed=Number(s.speed||0);connected=!!s.connected;
+ const pos=position(progress);marker.setLngLat([pos[1],pos[0]]);
+ if(follow&&connected&&speed>0&&ready)map.easeTo({center:[pos[1],pos[0]],duration:600});
  el('error').textContent=s.error?'Bluetooth: '+s.error:'';
 }
-function connect(){const ws=new WebSocket('ws://'+location.host+'/ws');ws.onmessage=e=>update(JSON.parse(e.data));ws.onclose=()=>{el('connection').textContent='○ Reconectando painel';setTimeout(connect,2000)};}
+function connect(){
+ const ws=new WebSocket('ws://'+location.host+'/ws');
+ ws.onmessage=e=>update(JSON.parse(e.data));
+ ws.onclose=()=>{connected=false;el('connection').textContent='○ Reconectando painel';setTimeout(connect,2000);};
+}
 connect();
-setInterval(()=>{const now=Date.now(),dt=Math.min(2,(now-lastTick)/1000);lastTick=now;if(connected&&lastSpeed>0.1)movingSeconds+=dt;const n=Math.floor(movingSeconds);el('timer').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');},1000);
+setInterval(()=>{const now=Date.now(),dt=Math.min(2,(now-lastTick)/1000);lastTick=now;if(connected&&speed>0.1)movingSeconds+=dt;const n=Math.floor(movingSeconds);el('timer').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');},1000);
 </script></body></html>
