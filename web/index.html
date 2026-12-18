@@ -34,7 +34,7 @@ input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;vertical-
 @media(max-width:1150px){.sport-layout{grid-template-columns:220px 1fr}.sport-side:last-child{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){.sport-layout{grid-template-columns:1fr}.sport-center{grid-row:1}.sport-side,.sport-side:last-child{grid-column:auto;grid-template-columns:1fr 1fr}.sport-center #map{height:60vh}}
 @media(max-width:500px){.sport-side,.sport-side:last-child{grid-template-columns:1fr}.mode-tabs{flex-wrap:wrap}}
-.streetview-box{display:none;position:relative;height:78vh;min-height:500px;border-radius:16px;overflow:hidden;background:#0c1727;border:1px solid #314762}.streetview-box.visible{display:block}.streetview-box .streetview-canvas{width:100%;height:100%}.streetview-overlay{position:absolute;left:12px;bottom:12px;background:#102038e8;padding:8px 12px;border-radius:9px;font-size:12px;max-width:80%;pointer-events:none}.sport-center.streetview-enabled #sport-map-slot{display:none}.sport-center.streetview-enabled .streetview-box{display:block}.sport-center .streetview-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}.sport-center .streetview-controls select{width:auto}.streetview-controls label{display:flex;gap:6px;align-items:center;font-size:12px;color:#c3d2e5}@media(max-width:760px){.streetview-box{height:60vh;min-height:390px}} 
+.streetview-box{display:none;position:relative;height:78vh;min-height:500px;border-radius:16px;overflow:hidden;background:#0c1727;border:1px solid #314762}.streetview-box.visible{display:block}.streetview-box .streetview-canvas{width:100%;height:100%}.streetview-overlay{position:absolute;left:12px;bottom:12px;background:#102038e8;padding:8px 12px;border-radius:9px;font-size:12px;max-width:80%;pointer-events:none}.sport-center.streetview-enabled #sport-map-slot{display:none}.sport-center.streetview-enabled #sp-streetview-box{display:block}.sport-center.mapillary-enabled #sport-map-slot{display:none}.sport-center.mapillary-enabled #sp-mapillary-box{display:block}.sport-center .streetview-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}.sport-center .streetview-controls select{width:auto}.streetview-controls label{display:flex;gap:6px;align-items:center;font-size:12px;color:#c3d2e5}@media(max-width:760px){.streetview-box{height:60vh;min-height:390px}} 
 /* Vexora-inspired sports workspace: presentation only; all FTMS/map IDs stay intact. */
 body{--bg:#111211;--surface:#242525;--surface2:#303130;--border:#41413e;--text:#f6f4ed;--muted:#a9aaa3;--accent:#ed875d;--green:#a4b64e;background:#111211;color:var(--text)}
 header{background:#171817;border-bottom:1px solid #33342f;padding:17px clamp(18px,3vw,48px);gap:18px}
@@ -89,7 +89,7 @@ body.sport-active main{max-width:none;padding:18px clamp(12px,2.2vw,36px) 30px}
 <div class="sport-panel"><h3>Histórico da velocidade</h3><svg class="sport-chart" id="sp-chart-ftms" viewBox="0 0 260 125"><path d="M0 100H260 M0 65H260 M0 30H260" stroke="#34455e" stroke-dasharray="3 5"/><polyline points="0,105 260,105"/></svg><div class="sport-note">Últimos 10 minutos</div></div>
 <div class="sport-panel"><h3>Meu perfil</h3><label>Altura (cm)<input id="sp-height" type="number" min="100" max="230" value="170"></label><label>Peso (kg)<input id="sp-weight" type="number" min="25" max="350" step="0.1" value="79"></label><p class="sport-note">Dados salvos somente neste navegador.</p></div>
 </aside>
-<div class="sport-center"><h2>Minha caminhada</h2><div class="streetview-controls"><button id="sp-streetview-toggle" type="button">Ativar Street View 360°</button><label>Avanço mínimo <select id="sp-streetview-step"><option value="20">20 m</option><option value="30" selected>30 m</option><option value="50">50 m</option><option value="100">100 m</option></select></label><span class="sport-note" id="sp-streetview-counter">Desativado · até 50 atualizações por sessão</span></div><div id="sport-map-slot"></div><div class="streetview-box" id="sp-streetview-box"><div class="streetview-canvas" id="sp-streetview-canvas"></div><div class="streetview-overlay" id="sp-streetview-status">Aguardando ativação</div></div><div class="controls"><button id="sp-follow">Câmera: seguindo</button><button id="sp-view">Visão: 3D</button><button id="sp-reset">Reiniciar</button><button id="sp-save">Salvar</button><button id="sp-streetview" type="button" title="Abrir Street View da posição atual no Google Maps">Street View ↗</button></div><p class="sport-note">Para mudar rota, cidade ou provedor, use a aba Mapa e rotas.</p></div>
+<div class="sport-center"><h2>Minha caminhada</h2><div class="streetview-controls"><button id="sp-streetview-toggle" type="button">Ativar Google Street View</button><button id="sp-mapillary-toggle" type="button">Ativar Mapillary</button><label>Avanço mínimo <select id="sp-streetview-step"><option value="20">20 m</option><option value="30" selected>30 m</option><option value="50">50 m</option><option value="100">100 m</option></select></label><span class="sport-note" id="sp-streetview-counter">Desativado · até 50 atualizações por sessão</span></div><div id="sport-map-slot"></div><div class="streetview-box" id="sp-mapillary-box"><iframe id="sp-mapillary-frame" title="Fotografias de rua Mapillary" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="width:100%;height:100%;border:0"></iframe><div class="streetview-overlay" id="sp-mapillary-status">Aguardando ativação</div></div><div class="streetview-box" id="sp-streetview-box"><div class="streetview-canvas" id="sp-streetview-canvas"></div><div class="streetview-overlay" id="sp-streetview-status">Aguardando ativação</div></div><div class="controls"><button id="sp-follow">Câmera: seguindo</button><button id="sp-view">Visão: 3D</button><button id="sp-reset">Reiniciar</button><button id="sp-save">Salvar</button><button id="sp-streetview" type="button" title="Abrir Street View da posição atual no Google Maps">Street View ↗</button></div><p class="sport-note">Para mudar rota, cidade ou provedor, use a aba Mapa e rotas.</p></div>
 <aside class="sport-side">
 <div class="sport-panel"><h3>Distância total FTMS</h3><div class="sport-value"><span id="sp-distance">0</span> <small>m</small></div><div class="sport-note">Leitura bruta da esteira</div></div>
 <div class="sport-panel"><h3>Sessão atual</h3><div class="sport-value"><span id="sp-session">0</span> <small>m</small></div><div class="sport-note">Tempo ativo: <span id="sp-time">00:00</span> · Ritmo: <span id="sp-pace">—</span> min/km</div></div>
@@ -376,7 +376,7 @@ el('camera').onclick=()=>{
  if(cameraMode==='first'&&!is3d){is3d=true;el('view').textContent='Visão: 3D';buildings();updateTerrain();}
  const pos=position(currentProgress);applyCamera(pos,currentProgress);
 };
-function reset(){streetviewLastDistance=null;streetviewLastTime=0;streetviewCount=0;sportSamples.length=0;sportAnchor=null;sportKcal=0;lastBearing=headingAt(0);baseline=latest;previous=latest;movingSeconds=0;sessionStarted=new Date().toISOString();updateProgress(0);el('timer').textContent='00:00';el('progress').textContent='0';marker.setLngLat([activeRoute[0][1],activeRoute[0][0]]);}
+function reset(){mapillaryLastDistance=null;mapillaryLastTime=0;streetviewLastDistance=null;streetviewLastTime=0;streetviewCount=0;sportSamples.length=0;sportAnchor=null;sportKcal=0;lastBearing=headingAt(0);baseline=latest;previous=latest;movingSeconds=0;sessionStarted=new Date().toISOString();updateProgress(0);el('timer').textContent='00:00';el('progress').textContent='0';marker.setLngLat([activeRoute[0][1],activeRoute[0][0]]);}
 function setRoute(points,label){activeRoute=points;routeLabel=label||'Percurso personalizado';lastBearing=headingAt(0);reset();drawRoute();}
 el('reset').onclick=reset;
 el('route').onchange=()=>{setRoute(routes[Number(el('route').value)],el('route').selectedOptions[0].textContent);el('routeinfo').textContent='Percurso ilustrativo.';};
@@ -430,7 +430,7 @@ function update(s){
  el('progress').textContent=progress.toLocaleString('pt-BR');
  updateProgress(progress);const pos=position(progress);marker.setLngLat([pos[1],pos[0]]);
  if(follow&&connected&&speed>0&&ready)applyCamera(pos,progress);
- sampleSport();renderSport();streetviewUpdate();
+ sampleSport();renderSport();streetviewUpdate();mapillaryUpdate();
  el('error').textContent=s.error?'Bluetooth: '+s.error:'';
 }
 function connect(){
@@ -480,6 +480,7 @@ function streetviewUpdate(force=false){
  });
 }
 async function toggleStreetview(){
+ if(!streetviewEnabled&&mapillaryEnabled)toggleMapillary();
  if(streetviewEnabled){
   streetviewEnabled=false;el('sp-streetview-toggle').textContent='Ativar Street View 360°';
   document.querySelector('.sport-center').classList.remove('streetview-enabled');
@@ -501,6 +502,45 @@ async function toggleStreetview(){
  finally{el('sp-streetview-toggle').disabled=false;}
 }
 el('sp-streetview-toggle').onclick=toggleStreetview;
+
+
+let mapillaryEnabled=false,mapillaryLastDistance=null,mapillaryLastTime=0,mapillaryPending=false,mapillaryLastImage='';
+function mapillaryStatus(msg){el('sp-mapillary-status').textContent=msg;}
+async function mapillaryUpdate(force=false){
+ if(!mapillaryEnabled||mapillaryPending||!activeRoute?.length)return;
+ const now=Date.now(),step=Number(el('sp-streetview-step').value)||30;
+ if(!force&&((mapillaryLastDistance!==null&&Math.abs(currentProgress-mapillaryLastDistance)<step)||now-mapillaryLastTime<12000))return;
+ mapillaryPending=true;mapillaryLastDistance=currentProgress;mapillaryLastTime=now;
+ const pos=position(currentProgress);
+ mapillaryStatus('Procurando imagens próximas ao percurso...');
+ try{
+  const response=await fetch('/api/mapillary/nearby?lat='+encodeURIComponent(pos[0])+'&lon='+encodeURIComponent(pos[1]));
+  const data=await response.json();
+  if(!mapillaryEnabled)return;
+  if(!response.ok)throw Error(data.error||'Falha ao consultar Mapillary');
+  if(!data.found){mapillaryStatus('Sem fotografias Mapillary a até 120 m deste trecho.');return;}
+  if(data.image_id!==mapillaryLastImage){
+   mapillaryLastImage=data.image_id;
+   el('sp-mapillary-frame').src='https://www.mapillary.com/embed?image_key='+encodeURIComponent(data.image_id)+'&style=photo';
+  }
+  mapillaryStatus('Imagem da comunidade · aproximadamente '+data.distance_m+' m do trajeto · cobertura variável');
+ }catch(err){if(mapillaryEnabled)mapillaryStatus(err.message);}
+ finally{mapillaryPending=false;}
+}
+function toggleMapillary(){
+ if(mapillaryEnabled){
+  mapillaryEnabled=false;document.querySelector('.sport-center').classList.remove('mapillary-enabled');
+  el('sp-mapillary-toggle').textContent='Ativar Mapillary';
+  el('sp-mapillary-frame').removeAttribute('src');
+  el('sport-map-slot').appendChild(el('map'));requestAnimationFrame(()=>map.resize());return;
+ }
+ if(streetviewEnabled)toggleStreetview();
+ mapillaryEnabled=true;mapillaryLastDistance=null;mapillaryLastTime=0;
+ document.querySelector('.sport-center').classList.add('mapillary-enabled');
+ el('sp-mapillary-toggle').textContent='Voltar ao mapa';
+ mapillaryUpdate(true);
+}
+el('sp-mapillary-toggle').onclick=toggleMapillary;
 
 const sportSamples=[];let sportAnchor=null,sportKcal=0;
 const fmtSport=(n,d=1)=>Number.isFinite(n)?n.toFixed(d).replace('.',','):'—';
@@ -544,7 +584,7 @@ function sampleSport(){
  sportSamples.push({t:now,ftms:connected?speed:null,derived});while(sportSamples.length>125||sportSamples.length&&now-sportSamples[0].t>600000)sportSamples.shift();
  sportAnchor={t:now,d:latest};
 }
-function switchSport(on){if(!on&&streetviewEnabled)toggleStreetview();document.body.classList.toggle('sport-active',on);syncFollowButtons();el('normal-mode').classList.toggle('active',!on);el('sport-mode').classList.toggle('active',on);el(on?'sport-map-slot':'normal-map-slot').appendChild(el('map'));requestAnimationFrame(()=>{map.resize();renderSport();});}
+function switchSport(on){if(!on&&streetviewEnabled)toggleStreetview();if(!on&&mapillaryEnabled)toggleMapillary();document.body.classList.toggle('sport-active',on);syncFollowButtons();el('normal-mode').classList.toggle('active',!on);el('sport-mode').classList.toggle('active',on);el(on?'sport-map-slot':'normal-map-slot').appendChild(el('map'));requestAnimationFrame(()=>{map.resize();renderSport();});}
 el('normal-mode').onclick=()=>switchSport(false);el('sport-mode').onclick=()=>switchSport(true);
 el('sp-follow').onclick=()=>el('follow').click();
 el('sp-view').onclick=()=>{el('view').click();el('sp-view').textContent=el('view').textContent;};
