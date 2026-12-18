@@ -16,6 +16,7 @@ state = {"connected": False, "speed": 0, "distance": 0, "error": None}
 
 
 DB_PATH = ROOT / "historico.db"
+LOCAL_MAP = ROOT / "mapas" / "pe3d.mbtiles"
 
 def init_db():
     with sqlite3.connect(DB_PATH) as db:
@@ -28,9 +29,34 @@ def init_db():
             percurso_json TEXT NOT NULL
         )""")
 
+async def local_tile(request):
+    """Lê tiles XYZ de um MBTiles local, sem chamadas a serviços externos."""
+    if not LOCAL_MAP.is_file():
+        raise web.HTTPNotFound(text="Mapa local indisponível")
+    try:
+        z, x, y = (int(request.match_info[k]) for k in ("z", "x", "y"))
+        if not (0 <= z <= 22 and 0 <= x < (1 << z) and 0 <= y < (1 << z)):
+            raise ValueError()
+    except ValueError:
+        raise web.HTTPBadRequest(text="Tile inválido")
+    def read_tile():
+        with sqlite3.connect(f"file:{LOCAL_MAP.as_posix()}?mode=ro", uri=True) as db:
+            row = db.execute(
+                "SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=?",
+                (z, x, (1 << z) - 1 - y)
+            ).fetchone()
+            return row[0] if row else None
+    try:
+        data = await asyncio.to_thread(read_tile)
+    except sqlite3.DatabaseError:
+        raise web.HTTPInternalServerError(text="MBTiles inválido")
+    if data is None:
+        raise web.HTTPNotFound(text="Fora da cobertura local")
+    return web.Response(body=data, content_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+
 async def map_config(_request):
     # Chave pública de tiles; limite o domínio/uso no painel MapTiler.
-    return web.json_response({"maptiler_key": os.environ.get("MAPTILER_API_KEY", ""), "mapbox_token": os.environ.get("MAPBOX_ACCESS_TOKEN", "")})
+    return web.json_response({"maptiler_key": os.environ.get("MAPTILER_API_KEY", ""), "mapbox_token": os.environ.get("MAPBOX_ACCESS_TOKEN", ""), "local_map": LOCAL_MAP.is_file()})
 
 async def history_list(_request):
     def read():
@@ -229,6 +255,7 @@ def main():
     app.router.add_get("/", index)
     app.router.add_get("/api/status", status)
     app.router.add_get("/api/map-config", map_config)
+    app.router.add_get("/api/local-tiles/{z}/{x}/{y}.jpg", local_tile)
     app.router.add_get("/api/history", history_list)
     app.router.add_post("/api/history", history_save)
     app.router.add_post("/api/route", pedestrian_route)
