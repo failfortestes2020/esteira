@@ -2,6 +2,8 @@
 import argparse
 import asyncio
 import json
+import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 from aiohttp import web, ClientSession, ClientTimeout
 from bleak import BleakClient
@@ -10,6 +12,61 @@ from main import TREADMILL_DATA, parse_treadmill_data
 ROOT = Path(__file__).resolve().parent
 clients = set()
 state = {"connected": False, "speed": 0, "distance": 0, "error": None}
+
+
+DB_PATH = ROOT / "historico.db"
+
+def init_db():
+    with sqlite3.connect(DB_PATH) as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS caminhadas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            data TEXT NOT NULL,
+            rota TEXT NOT NULL,
+            distancia_m REAL NOT NULL,
+            duracao_s INTEGER NOT NULL,
+            percurso_json TEXT NOT NULL
+        )""")
+
+async def history_list(_request):
+    def read():
+        with sqlite3.connect(DB_PATH) as db:
+            db.row_factory = sqlite3.Row
+            return [dict(row) for row in db.execute(
+                "SELECT id, data, rota, distancia_m, duracao_s FROM caminhadas ORDER BY id DESC LIMIT 100"
+            )]
+    return web.json_response(await asyncio.to_thread(read))
+
+async def history_save(request):
+    try:
+        body = await request.json()
+        route = str(body["route"]).strip()[:120]
+        distance = float(body["distance"])
+        duration = int(body["duration"])
+        points = body.get("points", [])
+        if not route or not 0 < distance <= 1000000 or not 0 <= duration <= 864000:
+            raise ValueError("Dados da caminhada inválidos")
+        if not isinstance(points, list) or len(points) > 20000:
+            raise ValueError("Geometria inválida")
+        clean = []
+        for item in points:
+            if not isinstance(item, list) or len(item) != 2:
+                raise ValueError("Coordenadas inválidas")
+            lat, lon = float(item[0]), float(item[1])
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                raise ValueError("Coordenadas inválidas")
+            clean.append([lat, lon])
+        date = datetime.now(timezone.utc).isoformat()
+        def write():
+            with sqlite3.connect(DB_PATH) as db:
+                cur = db.execute(
+                    "INSERT INTO caminhadas (data, rota, distancia_m, duracao_s, percurso_json) VALUES (?, ?, ?, ?, ?)",
+                    (date, route, distance, duration, json.dumps(clean))
+                )
+                return cur.lastrowid
+        record_id = await asyncio.to_thread(write)
+        return web.json_response({"id": record_id, "saved": True}, status=201)
+    except (ValueError, KeyError, TypeError, OverflowError) as exc:
+        return web.json_response({"error": str(exc)}, status=400)
 
 async def index(_request):
     return web.FileResponse(ROOT / "web" / "index.html")
@@ -161,10 +218,13 @@ def main():
     parser.add_argument("--device", required=True, help="Identificador BLE da esteira")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
-    app = web.Application()
+    init_db()
+    app = web.Application(client_max_size=1024 * 1024)
     app["identifier"] = args.device
     app.router.add_get("/", index)
     app.router.add_get("/api/status", status)
+    app.router.add_get("/api/history", history_list)
+    app.router.add_post("/api/history", history_save)
     app.router.add_post("/api/route", pedestrian_route)
     app.router.add_get("/ws", socket)
     app.on_startup.append(start)
