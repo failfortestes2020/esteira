@@ -120,3 +120,8 @@ O painel recebe dados FTMS por WebSocket local. O mapa agora usa **MapLibre GL J
 1. Validar o painel em movimento.
 2. Melhorar a precisão dos dados FTMS e o tratamento de reinicializações.
 3. Validar o modo 3D e as rotas pedestres no Windows; depois adicionar histórico de sessões e mapas offline por região.
+
+
+## Relevo 3D (experimental)
+
+O painel oferece o botão **Relevo** para ativar terreno 3D no MapLibre, com exagero vertical de 1×, 1,5× ou 2×. O terreno utiliza tiles raster DEM com codificação Terrarium de `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png` (AWS Terrain Tiles / Mapzen), e exige internet. O modo 2D desliga o terreno sem perder a preferência para quando o 3D for reativado. Os dados de altitude são aproximados, variam em resolução e não devem ser usados para segurança ou navegação real. A inclinação física da esteira não é controlada. A implementação ainda precisa ser validada no navegador do usuário.
