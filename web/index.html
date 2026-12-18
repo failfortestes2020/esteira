@@ -378,7 +378,26 @@ function reset(){streetviewLastDistance=null;streetviewLastTime=0;streetviewCoun
 function setRoute(points,label){activeRoute=points;routeLabel=label||'Percurso personalizado';lastBearing=headingAt(0);reset();drawRoute();}
 el('reset').onclick=reset;
 el('route').onchange=()=>{setRoute(routes[Number(el('route').value)],el('route').selectedOptions[0].textContent);el('routeinfo').textContent='Percurso ilustrativo.';};
-el('follow').onclick=()=>{follow=!follow;el('follow').textContent='Câmera: '+(follow?'seguindo':'livre');};
+function syncFollowButtons(){const label='Câmera: '+(follow?'seguindo':'livre');el('follow').textContent=label;el('sp-follow').textContent=label;}
+function activateFirstPerson(){
+ cameraMode='first';is3d=true;
+ el('camera').textContent='Câmera: primeira pessoa';el('view').textContent='Visão: 3D';el('sp-view').textContent='Visão: 3D';
+ buildings();updateTerrain();
+ const pos=position(currentProgress);
+ marker.setLngLat([pos[1],pos[0]]);
+ if(ready)applyCamera(pos,currentProgress);
+}
+el('follow').onclick=()=>{
+ follow=!follow;syncFollowButtons();
+ if(follow){activateFirstPerson();}
+ else{
+  // Free camera is an overview immediately; further FTMS updates never recenter it.
+  map.stop();
+  const pos=position(currentProgress);
+  map.easeTo({center:[pos[1],pos[0]],zoom:15,pitch:35,bearing:0,duration:900,essential:true});
+  el('direction').textContent='Câmera livre · arraste, gire e aproxime o mapa';
+ }
+};
 el('view').onclick=()=>{is3d=!is3d;el('view').textContent='Visão: '+(is3d?'3D':'2D');map.easeTo({pitch:is3d?60:0,duration:700});buildings();updateTerrain();};
 el('quality').onchange=()=>{map.setMaxPitch(el('quality').value==='low'?55:75);if(is3d)map.easeTo({pitch:el('quality').value==='low'?45:60});};
 el('choose').onclick=()=>{picking=true;selected=[];pins.forEach(p=>p.remove());pins=[];el('routeinfo').textContent='Clique na origem e depois no destino.';};
@@ -510,9 +529,9 @@ function sampleSport(){
  sportSamples.push({t:now,ftms:connected?speed:null,derived});while(sportSamples.length>125||sportSamples.length&&now-sportSamples[0].t>600000)sportSamples.shift();
  sportAnchor={t:now,d:latest};
 }
-function switchSport(on){if(!on&&streetviewEnabled)toggleStreetview();document.body.classList.toggle('sport-active',on);el('normal-mode').classList.toggle('active',!on);el('sport-mode').classList.toggle('active',on);el(on?'sport-map-slot':'normal-map-slot').appendChild(el('map'));requestAnimationFrame(()=>{map.resize();renderSport();});}
+function switchSport(on){if(!on&&streetviewEnabled)toggleStreetview();document.body.classList.toggle('sport-active',on);syncFollowButtons();el('normal-mode').classList.toggle('active',!on);el('sport-mode').classList.toggle('active',on);el(on?'sport-map-slot':'normal-map-slot').appendChild(el('map'));requestAnimationFrame(()=>{map.resize();renderSport();});}
 el('normal-mode').onclick=()=>switchSport(false);el('sport-mode').onclick=()=>switchSport(true);
-el('sp-follow').onclick=()=>{el('follow').click();el('sp-follow').textContent=el('follow').textContent;};
+el('sp-follow').onclick=()=>el('follow').click();
 el('sp-view').onclick=()=>{el('view').click();el('sp-view').textContent=el('view').textContent;};
 el('sp-reset').onclick=()=>el('reset').click();el('sp-save').onclick=()=>el('save').click();
 function openStreetView(){
