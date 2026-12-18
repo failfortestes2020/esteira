@@ -44,12 +44,23 @@ function drawRoute(){
  activeRoute.forEach(p=>bounds.extend([p[1],p[0]]));
  map.fitBounds(bounds,{padding:65,maxZoom:16,duration:600,pitch:is3d?60:0});
 }
+// Guarda a visibilidade original das camadas de edifícios do estilo base.
+const originalBuildingVisibility=new Map();
 function buildings(){
  if(!ready)return;
  if(map.getLayer('buildings-3d'))map.removeLayer('buildings-3d');
- if(!is3d||!el('show-buildings').checked)return;
+ const enabled=el('show-buildings').checked;
  const layers=map.getStyle().layers||[];
- const sourceLayer=layers.find(l=>l['source-layer']==='building');
+ const buildingLayers=layers.filter(l=>l.id!=='buildings-3d' &&
+   (l['source-layer']==='building'||l['source-layer']==='buildings'||/building|edific|pr[eé]dio/i.test(l.id)) &&
+   ['fill','fill-extrusion','line'].includes(l.type));
+ for(const layer of buildingLayers){
+  if(!originalBuildingVisibility.has(layer.id))
+   originalBuildingVisibility.set(layer.id,map.getLayoutProperty(layer.id,'visibility')||'visible');
+  map.setLayoutProperty(layer.id,'visibility',enabled?originalBuildingVisibility.get(layer.id):'none');
+ }
+ if(!enabled||!is3d)return;
+ const sourceLayer=layers.find(l=>l['source-layer']==='building'&&l.source);
  if(!sourceLayer)return;
  map.addLayer({id:'buildings-3d',type:'fill-extrusion',source:sourceLayer.source,'source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#9baec2','fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],12],'fill-extrusion-base':0,'fill-extrusion-opacity':0.72}});
 }
