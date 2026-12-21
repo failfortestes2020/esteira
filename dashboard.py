@@ -94,6 +94,47 @@ async def mapillary_nearby(request):
     except Exception:
         return web.json_response({"error": "Não foi possível consultar o Mapillary."}, status=502)
 
+# Busca manual de cidades: Nominatim publico, com cache e limite de 1 req/s.
+_city_cache = {}
+_city_lock = asyncio.Lock()
+_city_last_request = 0.0
+
+async def search_city(request):
+    global _city_last_request
+    query = request.query.get("q", "").strip()
+    if not 2 <= len(query) <= 120:
+        return web.json_response({"error": "Informe uma cidade (2 a 120 caracteres)."}, status=400)
+    key = query.casefold()
+    async with _city_lock:
+        if key in _city_cache:
+            return web.json_response(_city_cache[key])
+        loop = asyncio.get_running_loop()
+        await asyncio.sleep(max(0, 1.1 - (loop.time() - _city_last_request))) if _city_last_request else None
+        _city_last_request = loop.time()
+        try:
+            headers = {"User-Agent": "EsteiraVirtual/1.0 (https://github.com/failfortestes2020/esteira)", "Accept-Language": "pt-BR,pt;q=0.9"}
+            params = {"q": query, "format": "jsonv2", "limit": "5", "addressdetails": "1"}
+            async with ClientSession(timeout=ClientTimeout(total=15), headers=headers) as session:
+                async with session.get("https://nominatim.openstreetmap.org/search", params=params) as response:
+                    if response.status != 200:
+                        return web.json_response({"error": f"Busca indisponivel (HTTP {response.status})."}, status=502)
+                    results = await response.json()
+            cities = []
+            for item in results:
+                try:
+                    lat, lon = float(item["lat"]), float(item["lon"])
+                    if -90 <= lat <= 90 and -180 <= lon <= 180:
+                        cities.append({"lat": lat, "lon": lon, "name": item.get("display_name", query)})
+                except (ValueError, TypeError, KeyError):
+                    continue
+            payload = {"results": cities}
+            if len(_city_cache) >= 200:
+                _city_cache.pop(next(iter(_city_cache)))
+            _city_cache[key] = payload
+            return web.json_response(payload)
+        except Exception:
+            return web.json_response({"error": "Nao foi possivel consultar a busca de cidades."}, status=502)
+
 async def map_config(_request):
     # Chave pública de tiles; limite o domínio/uso no painel MapTiler.
     return web.json_response({"maptiler_key": os.environ.get("MAPTILER_API_KEY", ""), "mapbox_token": os.environ.get("MAPBOX_ACCESS_TOKEN", ""), "esri_token": os.environ.get("ESRI_API_KEY", ""), "google_maps_key": os.environ.get("GOOGLE_MAPS_API_KEY", ""), "local_map": LOCAL_MAP.is_file()})
@@ -295,6 +336,7 @@ def main():
     app.router.add_get("/", index)
     app.router.add_get("/api/status", status)
     app.router.add_get("/api/map-config", map_config)
+    app.router.add_get("/api/search-city", search_city)
     app.router.add_get("/api/mapillary/nearby", mapillary_nearby)
     app.router.add_get("/api/local-tiles/{z}/{x}/{y}.jpg", local_tile)
     app.router.add_get("/api/history", history_list)
