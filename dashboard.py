@@ -11,6 +11,27 @@ from bleak import BleakClient
 from main import TREADMILL_DATA, parse_treadmill_data
 
 ROOT = Path(__file__).resolve().parent
+
+def load_local_env():
+    """Carrega credenciais locais sem sobrescrever variaveis ja definidas."""
+    env_file = ROOT / ".env"
+    if not env_file.is_file():
+        return
+    for raw_line in env_file.read_text(encoding="utf-8-sig").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = line.split("=", 1)
+        name = name.strip()
+        if name not in {"MAPTILER_API_KEY", "ESRI_API_KEY", "MAPBOX_ACCESS_TOKEN", "MAPILLARY_ACCESS_TOKEN", "GOOGLE_MAPS_API_KEY"}:
+            continue
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        if value:
+            os.environ.setdefault(name, value)
+
+load_local_env()
 clients = set()
 state = {"connected": False, "speed": 0, "distance": 0, "error": None}
 
