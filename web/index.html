@@ -377,7 +377,7 @@ el('camera').onclick=()=>{
  if(cameraMode==='first'&&!is3d){is3d=true;el('view').textContent='Visão: 3D';buildings();updateTerrain();}
  const pos=position(currentProgress);applyCamera(pos,currentProgress);
 };
-function reset(){mapillaryLastDistance=null;mapillaryLastTime=0;streetviewLastDistance=null;streetviewLastTime=0;streetviewCount=0;sportSamples.length=0;sportAnchor=null;sportKcal=0;lastBearing=headingAt(0);baseline=latest;previous=latest;movingSeconds=0;sessionStarted=new Date().toISOString();updateProgress(0);el('timer').textContent='00:00';el('progress').textContent='0';marker.setLngLat([activeRoute[0][1],activeRoute[0][0]]);}
+function reset(){mapillaryLastDistance=null;mapillaryLastTime=0;streetviewLastDistance=null;streetviewLastTime=0;streetviewCount=0;sportSamples.length=0;sportAnchor=null;sportKcal=0;lastBearing=headingAt(0);baseline=latest;previous=latest;movingSeconds=0;lastTick=Date.now();sessionStarted=new Date().toISOString();updateProgress(0);el('timer').textContent='00:00';el('progress').textContent='0';marker.setLngLat([activeRoute[0][1],activeRoute[0][0]]);}
 function setRoute(points,label){activeRoute=points;routeLabel=label||'Percurso personalizado';if(mapillaryMiniMap?.getSource('walk-route'))mapillaryMiniMap.getSource('walk-route').setData({type:'Feature',geometry:{type:'LineString',coordinates:points.map(p=>[p[1],p[0]])},properties:{}});lastBearing=headingAt(0);reset();drawRoute();}
 el('reset').onclick=reset;
 el('route').onchange=()=>{setRoute(routes[Number(el('route').value)],el('route').selectedOptions[0].textContent);el('routeinfo').textContent='Percurso ilustrativo.';};
@@ -617,5 +617,5 @@ el('streetview').onclick=openStreetView;
 el('sp-streetview').onclick=openStreetView;
 
 connect();loadImageryConfig();
-setInterval(()=>{const now=Date.now(),dt=Math.min(2,(now-lastTick)/1000);lastTick=now;if(connected&&speed>0.1){movingSeconds+=dt;const met=speed<3?2.5:speed<4?3:speed<5?3.5:speed<6?4.3:5;sportKcal+=met*3.5*sportProfile().weight/200*dt/60;}renderSport();const n=Math.floor(movingSeconds);el('timer').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');},1000);
+setInterval(()=>{const now=Date.now(),dt=Math.max(0,(now-lastTick)/1000);lastTick=now;if(connected&&speed>0.1){movingSeconds+=dt;const met=speed<3?2.5:speed<4?3:speed<5?3.5:speed<6?4.3:5;sportKcal+=met*3.5*sportProfile().weight/200*dt/60;}renderSport();const n=Math.floor(movingSeconds);el('timer').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');},1000);
 </script></body></html>
