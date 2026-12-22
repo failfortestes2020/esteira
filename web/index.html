@@ -81,7 +81,7 @@ body.sport-active main{max-width:none;padding:18px clamp(12px,2.2vw,36px) 30px}
 <div class="card"><div class="muted">Progresso virtual</div><div class="number"><span id="progress">0</span> <small>m</small></div><div class="muted">Tempo em movimento: <span id="timer">00:00</span></div></div>
 </div>
 <div class="workspace"><aside class="sidebar"><section class="card"><h2 class="panel-title">Percurso e localização</h2><div class="controls"><label>Rota: <select id="route"><option value="0">Parque Ibirapuera (exemplo)</option><option value="1">Copacabana (exemplo)</option></select></label>
-<button id="reset">Reiniciar percurso</button><label>Buscar cidade <input id="city-query" type="search" placeholder="Ex.: Lisboa, Portugal" maxlength="120" style="padding:10px;border-radius:9px;background:#172239;color:white;border:1px solid #40516a;min-width:220px"></label><button id="city-search">Buscar</button><span id="city-status" class="muted" role="status"></span></div><div class="controls"><button id="choose">Escolher origem e destino</button><button id="follow">Câmera: seguindo</button><button id="view">Visão: 3D</button><button id="streetview" type="button" title="Abrir Street View da posição atual no Google Maps">Street View ↗</button><label><input id="show-buildings" type="checkbox" checked> Prédios 3D</label></div></section><section class="card"><h2 class="panel-title">Camadas do mapa</h2><div class="controls"><label>Provedor <select id="provider"><option value="maptiler">MapTiler</option><option value="mapbox">Mapbox</option><option value="esri">Esri World Imagery</option><option value="openfree">OpenFreeMap (ruas)</option><option value="pe3d">PE3D (arquivo local)</option></select></label><label>Mapa <select id="basemap"><option value="hybrid">Híbrido (padrão)</option><option value="satellite">Satélite</option><option value="streets">Ruas</option></select></label><label><input id="roads-overlay" type="checkbox" checked> Sobrepor linhas de rua</label><label>Linhas <select id="roads-strength"><option value="subtle">Discretas</option><option value="normal" selected>Normais</option><option value="strong">Fortes</option></select></label><span id="imagery-status" class="muted"></span><span id="quality-note" class="muted"></span></div><details><summary>Configurações avançadas</summary><div class="controls"><button id="terrain">Relevo: desligado</button><label>Exagero <select id="exaggeration"><option value="1">1× real</option><option value="1.5" selected>1,5×</option><option value="2">2×</option></select></label><label>Qualidade <select id="quality"><option value="medium">Média</option><option value="high">Alta (imagem mais nítida)</option><option value="low">Baixa</option></select></label><span id="routeinfo" class="muted">Clique em escolher origem e destino para criar uma rota.</span></div></details></section></aside><div class="map-column"><div class="map-toolbar"><h2>Explorar percurso</h2><span class="muted" id="note">O marcador avança conforme a distância medida pela esteira.</span></div><div class="card progress-card"><div class="muted progress-head">Conclusão da rota: <strong id="percent">0%</strong> · Restam <strong id="remaining">—</strong></div><div class="progress-track"><div id="bar"></div></div><div class="controls"><button id="camera">Câmera: panorâmica</button><span id="direction" class="muted">Direção: —</span><button id="save">Salvar caminhada</button></div></div><div id="normal-map-slot"><div id="map"></div></div></div></div><section class="card" style="margin-top:12px"><strong>Histórico local de caminhadas</strong><div id="history" class="muted">Nenhuma caminhada salva.</div><p class="muted">Histórico armazenado no arquivo historico.db na pasta do projeto. Faça backup desse arquivo para preservar seus registros.</p></section><p class="muted footnote">Rotas personalizadas solicitadas ao serviço público Valhalla no perfil pedestre. A qualidade depende do mapeamento local; confirme a segurança dos caminhos antes de visitá-los. Uso virtual, sem GPS. Mapa híbrido com imagens MapTiler mediante chave própria, ruas OpenFreeMap e relevo opcional via tiles de elevação Terrarium (AWS Terrain Tiles). O relevo requer internet; os dados podem ter resolução limitada. A esteira não altera sua inclinação física.</p>
+<button id="reset">Reiniciar percurso</button><label>Buscar cidade <input id="city-query" type="search" placeholder="Ex.: Lisboa, Portugal" maxlength="120" style="padding:10px;border-radius:9px;background:#172239;color:white;border:1px solid #40516a;min-width:220px"></label><button id="city-search">Buscar</button><span id="city-status" class="muted" role="status"></span></div><div class="controls"><button id="choose">Escolher origem e destino</button><button id="follow">Câmera: seguindo</button><button id="view">Visão: 3D</button><button id="streetview" type="button" title="Abrir Street View da posição atual no Google Maps">Street View ↗</button><label><input id="show-buildings" type="checkbox" checked> Prédios 3D</label></div></section><section class="card"><h2 class="panel-title">Camadas do mapa</h2><div class="controls"><label>Provedor <select id="provider"><option value="maptiler">MapTiler</option><option value="mapbox">Mapbox</option><option value="esri">Esri World Imagery</option><option value="openfree">OpenFreeMap (ruas)</option><option value="pe3d">PE3D (arquivo local)</option></select></label><label>Mapa <select id="basemap"><option value="hybrid">Híbrido (padrão)</option><option value="satellite">Satélite</option><option value="streets">Ruas</option></select></label><label><input id="roads-overlay" type="checkbox" checked> Sobrepor linhas de rua</label><label>Linhas <select id="roads-strength"><option value="subtle">Discretas</option><option value="normal" selected>Normais</option><option value="strong">Fortes</option></select></label><span id="imagery-status" class="muted"></span><span id="quality-note" class="muted"></span></div><details><summary>Configurações avançadas</summary><div class="controls"><button id="terrain">Relevo: desligado</button><label>Exagero <select id="exaggeration"><option value="1">1× real</option><option value="1.5" selected>1,5×</option><option value="2">2×</option></select></label><label>Qualidade <select id="quality"><option value="medium">Média</option><option value="high">Alta (imagem mais nítida)</option><option value="low">Baixa</option></select></label><span id="routeinfo" class="muted">Clique em escolher origem e destino para criar uma rota.</span></div></details></section></aside><div class="map-column"><div class="map-toolbar"><h2>Explorar percurso</h2><span class="muted" id="note">O marcador avança conforme a distância medida pela esteira.</span></div><div class="card progress-card"><div class="muted progress-head">Conclusão da rota: <strong id="percent">0%</strong> · Restam <strong id="remaining">—</strong></div><div class="progress-track"><div id="bar"></div></div><div class="controls"><button id="camera">Câmera: panorâmica</button><span id="direction" class="muted">Direção: —</span><button id="save">Salvar caminhada</button></div></div><div id="normal-map-slot"><div id="map"></div></div></div></div><section class="card" style="margin-top:12px"><h2>Minhas jornadas</h2><p class="muted">Crie uma jornada com a rota atual e continue de onde parou em outros dias. O progresso e o rastro ficam no SQLite local.</p><div class="controls"><input id="journey-name" placeholder="Nome da jornada (ex.: Recife a Salvador)" style="min-width:240px;flex:1"><button id="journey-create">Criar jornada da rota atual</button><button id="journey-pause">Pausar jornada</button></div><div id="journey-list" class="muted">Carregando jornadas...</div><p id="journey-status" class="muted"></p></section><section class="card" style="margin-top:12px"><strong>Histórico local de caminhadas</strong><div id="history" class="muted">Nenhuma caminhada salva.</div><p class="muted">Histórico armazenado no arquivo historico.db na pasta do projeto. Faça backup desse arquivo para preservar seus registros.</p></section><p class="muted footnote">Rotas personalizadas solicitadas ao serviço público Valhalla no perfil pedestre. A qualidade depende do mapeamento local; confirme a segurança dos caminhos antes de visitá-los. Uso virtual, sem GPS. Mapa híbrido com imagens MapTiler mediante chave própria, ruas OpenFreeMap e relevo opcional via tiles de elevação Terrarium (AWS Terrain Tiles). O relevo requer internet; os dados podem ter resolução limitada. A esteira não altera sua inclinação física.</p>
 <p id="error" class="muted"></p></main>
 </div><div class="sport-hero"><div><h2>Workout Tracker <span style="color:#ed956b">/</span> Minha caminhada</h2><p>Painel esportivo · métricas em tempo real da esteira FTMS</p></div><span class="sport-live">● MONITORAMENTO AO VIVO</span></div><section class="sport-layout" aria-label="Modo esportivo">
 <aside class="sport-side">
@@ -106,6 +106,7 @@ const routes=[
 [[-23.5879,-46.6576],[-23.5872,-46.6559],[-23.5861,-46.6547],[-23.5848,-46.6541],[-23.5837,-46.6548]],
 [[-22.9711,-43.1825],[-22.9706,-43.1804],[-22.9701,-43.1783],[-22.9695,-43.1762],[-22.9688,-43.1742]]
 ];
+let activeJourney=null,journeyBaseDistance=0,journeyBaseTime=0,journeyBaseKcal=0,journeyCheckpointPending=false,journeyCheckpointAt=0,journeyLastSaved=0;
 let activeRoute=routes[0],latest=0,baseline=null,previous=null,follow=true,is3d=true,picking=false,selected=[],speed=0,connected=false,movingSeconds=0,lastTick=Date.now(),ready=false;
 const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[activeRoute[0][1],activeRoute[0][0]],zoom:15,pitch:60,bearing:0,antialias:true,maxPitch:75});
 map.addControl(new maplibregl.NavigationControl(),'top-left');
@@ -377,7 +378,63 @@ el('camera').onclick=()=>{
  if(cameraMode==='first'&&!is3d){is3d=true;el('view').textContent='Visão: 3D';buildings();updateTerrain();}
  const pos=position(currentProgress);applyCamera(pos,currentProgress);
 };
-function reset(){mapillaryLastDistance=null;mapillaryLastTime=0;streetviewLastDistance=null;streetviewLastTime=0;streetviewCount=0;sportSamples.length=0;sportAnchor=null;sportKcal=0;lastBearing=headingAt(0);baseline=latest;previous=latest;movingSeconds=0;lastTick=Date.now();sessionStarted=new Date().toISOString();updateProgress(0);el('timer').textContent='00:00';el('progress').textContent='0';marker.setLngLat([activeRoute[0][1],activeRoute[0][0]]);}
+function journeyTotals(){
+ return {progress_m:Math.max(journeyLastSaved,journeyBaseDistance+Math.max(0,latest-(baseline===null?latest:baseline))),
+ elapsed_s:journeyBaseTime+movingSeconds,kcal:journeyBaseKcal+sportKcal,speed:connected?speed:0};
+}
+async function saveJourneyCheckpoint(force=false){
+ if(!activeJourney||journeyCheckpointPending)return;
+ const now=Date.now();if(!force&&now-journeyCheckpointAt<5000)return;
+ journeyCheckpointAt=now;journeyCheckpointPending=true;
+ try{
+  const totals=journeyTotals();
+  const response=await fetch('/api/journeys/'+activeJourney.id+'/checkpoint',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(totals)});
+  if(!response.ok)throw Error('Falha ao salvar progresso');
+  journeyLastSaved=Math.max(journeyLastSaved,totals.progress_m);
+  el('journey-status').textContent='Jornada '+activeJourney.name+' · '+(journeyLastSaved/1000).toFixed(2)+' km salvos';
+ }catch(err){el('journey-status').textContent='Atenção: '+err.message;}
+ finally{journeyCheckpointPending=false;}
+}
+async function loadJourneys(){
+ try{
+  const response=await fetch('/api/journeys');if(!response.ok)throw Error('Falha ao ler banco');
+  const journeys=await response.json(),holder=el('journey-list');holder.replaceChildren();
+  if(!journeys.length){holder.textContent='Nenhuma jornada criada.';return;}
+  journeys.forEach(j=>{
+   const row=document.createElement('div');row.className='controls';row.style.marginTop='8px';
+   const info=document.createElement('span');info.textContent=j.name+' · '+(j.progress_m/1000).toFixed(2)+' km · '+formatTime(j.elapsed_s);
+   const button=document.createElement('button');button.textContent=activeJourney?.id===j.id?'Em andamento':'Continuar';
+   button.onclick=async()=>{
+    if(activeJourney)await saveJourneyCheckpoint(true);
+    const points=JSON.parse(j.route_json);
+    activeJourney=j;activeRoute=points;routeLabel=j.name;
+    journeyBaseDistance=j.progress_m;journeyBaseTime=j.elapsed_s;journeyBaseKcal=j.kcal;
+    journeyLastSaved=j.progress_m;baseline=latest;previous=latest;movingSeconds=0;sportKcal=0;lastTick=Date.now();
+    drawRoute();updateProgress(j.progress_m);const p=position(j.progress_m);marker.setLngLat([p[1],p[0]]);
+    el('journey-status').textContent='Continuando '+j.name+' a partir do km '+(j.progress_m/1000).toFixed(2);
+    loadJourneys();
+   };
+   row.append(info,button);holder.append(row);
+  });
+ }catch(err){el('journey-list').textContent=err.message;}
+}
+el('journey-create').onclick=async()=>{
+ try{
+  if(activeJourney)await saveJourneyCheckpoint(true);
+  const name=el('journey-name').value.trim();if(!name)throw Error('Informe o nome da jornada.');
+  const response=await fetch('/api/journeys',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,points:activeRoute})});
+  const data=await response.json();if(!response.ok)throw Error(data.error||'Falha ao criar jornada');
+  activeJourney={id:data.id,name};journeyBaseDistance=0;journeyBaseTime=0;journeyBaseKcal=0;journeyLastSaved=0;
+  baseline=latest;previous=latest;movingSeconds=0;sportKcal=0;lastTick=Date.now();updateProgress(0);
+  el('journey-status').textContent='Jornada criada. O progresso será salvo automaticamente.';loadJourneys();
+ }catch(err){el('journey-status').textContent=err.message;}
+};
+el('journey-pause').onclick=async()=>{
+ if(!activeJourney)return;
+ await saveJourneyCheckpoint(true);activeJourney=null;journeyBaseDistance=0;journeyBaseTime=0;journeyBaseKcal=0;journeyLastSaved=0;
+ el('journey-status').textContent='Jornada pausada. Você poderá continuar depois.';loadJourneys();
+};
+function reset(){if(activeJourney){saveJourneyCheckpoint(true);activeJourney=null;journeyBaseDistance=0;journeyBaseTime=0;journeyBaseKcal=0;journeyLastSaved=0;}mapillaryLastDistance=null;mapillaryLastTime=0;streetviewLastDistance=null;streetviewLastTime=0;streetviewCount=0;sportSamples.length=0;sportAnchor=null;sportKcal=0;lastBearing=headingAt(0);baseline=latest;previous=latest;movingSeconds=0;lastTick=Date.now();sessionStarted=new Date().toISOString();updateProgress(0);el('timer').textContent='00:00';el('progress').textContent='0';marker.setLngLat([activeRoute[0][1],activeRoute[0][0]]);}
 function setRoute(points,label){activeRoute=points;routeLabel=label||'Percurso personalizado';if(mapillaryMiniMap?.getSource('walk-route'))mapillaryMiniMap.getSource('walk-route').setData({type:'Feature',geometry:{type:'LineString',coordinates:points.map(p=>[p[1],p[0]])},properties:{}});lastBearing=headingAt(0);reset();drawRoute();}
 el('reset').onclick=reset;
 el('route').onchange=()=>{setRoute(routes[Number(el('route').value)],el('route').selectedOptions[0].textContent);el('routeinfo').textContent='Percurso ilustrativo.';};
@@ -427,7 +484,7 @@ function update(s){
  latest=Number(s.distance||0);el('distance').textContent=latest.toLocaleString('pt-BR');
  if(baseline===null||(previous!==null&&latest<previous))baseline=latest;
  previous=latest;
- const progress=Math.max(0,latest-baseline);
+ const progress=(activeJourney?journeyBaseDistance:0)+Math.max(0,latest-baseline);
  el('progress').textContent=progress.toLocaleString('pt-BR');
  updateProgress(progress);const pos=position(progress);marker.setLngLat([pos[1],pos[0]]);
  if(follow&&connected&&speed>0&&ready)applyCamera(pos,progress);
@@ -616,6 +673,6 @@ function openStreetView(){
 el('streetview').onclick=openStreetView;
 el('sp-streetview').onclick=openStreetView;
 
-connect();loadImageryConfig();
-setInterval(()=>{const now=Date.now(),dt=Math.max(0,(now-lastTick)/1000);lastTick=now;if(connected&&speed>0.1){movingSeconds+=dt;const met=speed<3?2.5:speed<4?3:speed<5?3.5:speed<6?4.3:5;sportKcal+=met*3.5*sportProfile().weight/200*dt/60;}renderSport();const n=Math.floor(movingSeconds);el('timer').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');},1000);
+connect();loadImageryConfig();loadJourneys();
+setInterval(()=>{const now=Date.now(),dt=Math.max(0,(now-lastTick)/1000);lastTick=now;if(connected&&speed>0.1){movingSeconds+=dt;const met=speed<3?2.5:speed<4?3:speed<5?3.5:speed<6?4.3:5;sportKcal+=met*3.5*sportProfile().weight/200*dt/60;}renderSport();if(activeJourney)saveJourneyCheckpoint();const n=Math.floor(movingSeconds);el('timer').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');},1000);
 </script></body></html>
