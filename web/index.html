@@ -631,7 +631,7 @@ function formatEta(seconds){
  return hours?(hours+'h '+String(mins).padStart(2,'0')+'min'):(minutes+' min');
 }
 function renderSport(){
- const p=sportProfile(),hours=movingSeconds/3600,avg=hours>0?currentProgress/1000/hours:0;
+ const p=sportProfile(),hours=movingSeconds/3600,sessionDistance=activeJourney?Math.max(0,currentProgress-journeyBaseDistance):currentProgress,avg=hours>0?sessionDistance/1000/hours:0;
  el('sp-speed').textContent=fmtSport(speed);el('sp-average').textContent=fmtSport(avg);
  el('sp-distance').textContent=Math.round(latest).toLocaleString('pt-BR');el('sp-session').textContent=Math.round(currentProgress).toLocaleString('pt-BR');
  el('sp-time').textContent=formatTime(movingSeconds);el('sp-pace').textContent=avg>0?fmtSport(60/avg):'—';
@@ -673,6 +673,12 @@ function openStreetView(){
 el('streetview').onclick=openStreetView;
 el('sp-streetview').onclick=openStreetView;
 
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&activeJourney)saveJourneyCheckpoint(true);});
+window.addEventListener('pagehide',()=>{
+ if(!activeJourney)return;
+ const payload=JSON.stringify(journeyTotals());
+ navigator.sendBeacon('/api/journeys/'+activeJourney.id+'/checkpoint',new Blob([payload],{type:'application/json'}));
+});
 connect();loadImageryConfig();loadJourneys();
 setInterval(()=>{const now=Date.now(),dt=Math.max(0,(now-lastTick)/1000);lastTick=now;if(connected&&speed>0.1){movingSeconds+=dt;const met=speed<3?2.5:speed<4?3:speed<5?3.5:speed<6?4.3:5;sportKcal+=met*3.5*sportProfile().weight/200*dt/60;}renderSport();if(activeJourney)saveJourneyCheckpoint();const n=Math.floor(movingSeconds);el('timer').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');},1000);
 </script></body></html>
