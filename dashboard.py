@@ -28,6 +28,95 @@ def init_db():
             duracao_s INTEGER NOT NULL,
             percurso_json TEXT NOT NULL
         )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS jornadas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+            route_json TEXT NOT NULL, progress_m REAL NOT NULL DEFAULT 0,
+            elapsed_s REAL NOT NULL DEFAULT 0, kcal REAL NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active'
+        )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS jornada_amostras (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            journey_id INTEGER NOT NULL REFERENCES jornadas(id),
+            recorded_at TEXT NOT NULL, progress_m REAL NOT NULL,
+            elapsed_s REAL NOT NULL, kcal REAL NOT NULL, speed_kmh REAL NOT NULL
+        )""")
+
+
+def validate_journey_points(points):
+    if not isinstance(points, list) or not 2 <= len(points) <= 50000:
+        raise ValueError("A rota precisa ter entre 2 e 50000 pontos")
+    clean = []
+    for point in points:
+        if not isinstance(point, list) or len(point) != 2:
+            raise ValueError("Coordenadas invalidas")
+        lat, lon = float(point[0]), float(point[1])
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError("Coordenadas fora dos limites")
+        clean.append([lat, lon])
+    return clean
+
+
+async def journeys_list(_request):
+    def read():
+        with sqlite3.connect(DB_PATH) as db:
+            db.row_factory = sqlite3.Row
+            return [dict(row) for row in db.execute(
+                "SELECT id, name, route_json, progress_m, elapsed_s, kcal, updated_at, status FROM jornadas ORDER BY updated_at DESC LIMIT 100")]
+    return web.json_response(await asyncio.to_thread(read))
+
+
+async def journeys_create(request):
+    try:
+        body = await request.json()
+        name = str(body.get("name", "")).strip()[:120]
+        if not name:
+            raise ValueError("Informe o nome da jornada")
+        points = validate_journey_points(body.get("points"))
+        now = datetime.now(timezone.utc).isoformat()
+        def write():
+            with sqlite3.connect(DB_PATH) as db:
+                cur = db.execute("INSERT INTO jornadas (name, route_json, updated_at) VALUES (?, ?, ?)",
+                                 (name, json.dumps(points), now))
+                return cur.lastrowid
+        journey_id = await asyncio.to_thread(write)
+        return web.json_response({"id": journey_id}, status=201)
+    except (ValueError, TypeError, OverflowError) as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+
+
+async def journeys_checkpoint(request):
+    try:
+        journey_id = int(request.match_info["id"])
+        body = await request.json()
+        progress = float(body["progress_m"])
+        elapsed = float(body["elapsed_s"])
+        kcal = float(body["kcal"])
+        speed = float(body.get("speed", 0))
+        if not all(__import__("math").isfinite(v) for v in (progress, elapsed, kcal, speed)):
+            raise ValueError("Valores nao finitos")
+        if not (0 <= progress <= 50000000 and 0 <= elapsed <= 100000000 and 0 <= kcal <= 10000000 and 0 <= speed <= 100):
+            raise ValueError("Valores fora dos limites")
+        now = datetime.now(timezone.utc).isoformat()
+        def write():
+            with sqlite3.connect(DB_PATH) as db:
+                row = db.execute("SELECT progress_m, elapsed_s, kcal FROM jornadas WHERE id=?", (journey_id,)).fetchone()
+                if row is None:
+                    return False
+                # Progresso e totais nunca retrocedem por pacotes atrasados.
+                progress_new = max(row[0], progress)
+                elapsed_new = max(row[1], elapsed)
+                kcal_new = max(row[2], kcal)
+                db.execute("UPDATE jornadas SET progress_m=?, elapsed_s=?, kcal=?, updated_at=?, status='active' WHERE id=?",
+                           (progress_new, elapsed_new, kcal_new, now, journey_id))
+                db.execute("INSERT INTO jornada_amostras (journey_id, recorded_at, progress_m, elapsed_s, kcal, speed_kmh) VALUES (?, ?, ?, ?, ?, ?)",
+                           (journey_id, now, progress_new, elapsed_new, kcal_new, speed))
+                return True
+        if not await asyncio.to_thread(write):
+            raise web.HTTPNotFound(text="Jornada nao encontrada")
+        return web.json_response({"saved": True})
+    except (ValueError, KeyError, TypeError, OverflowError) as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+
 
 async def local_tile(request):
     """Lê tiles XYZ de um MBTiles local, sem chamadas a serviços externos."""
@@ -297,6 +386,9 @@ def main():
     app.router.add_get("/api/map-config", map_config)
     app.router.add_get("/api/mapillary/nearby", mapillary_nearby)
     app.router.add_get("/api/local-tiles/{z}/{x}/{y}.jpg", local_tile)
+    app.router.add_get("/api/journeys", journeys_list)
+    app.router.add_post("/api/journeys", journeys_create)
+    app.router.add_post("/api/journeys/{id}/checkpoint", journeys_checkpoint)
     app.router.add_get("/api/history", history_list)
     app.router.add_post("/api/history", history_save)
     app.router.add_post("/api/route", pedestrian_route)
