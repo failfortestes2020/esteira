@@ -245,21 +245,18 @@ el('roads-strength').onchange=updateRoadOverlay;
 async function searchCity(){
  const query=el('city-query').value.trim();
  if(query.length<2){el('city-status').textContent='Digite pelo menos 2 caracteres.';return;}
- if(!imageryKey){el('city-status').textContent='A busca exige MAPTILER_API_KEY.';return;}
  el('city-search').disabled=true;
  el('city-status').textContent='Procurando cidade...';
  try{
-  const url='https://api.maptiler.com/geocoding/'+encodeURIComponent(query)+'.json?key='+encodeURIComponent(imageryKey)+'&language=pt&limit=5&types=place,locality';
-  const response=await fetch(url);
-  if(!response.ok)throw Error('Busca indisponível (HTTP '+response.status+')');
-  const result=await response.json();
-  const features=Array.isArray(result.features)?result.features:[];
-  const city=features.find(f=>Array.isArray(f.center)&&f.center.length===2);
+  const response=await fetch('/api/search-city?q='+encodeURIComponent(query));
+  const data=await response.json();
+  if(!response.ok)throw Error(data.error||'Busca indisponível (HTTP '+response.status+')');
+  const city=(data.results||[])[0];
   if(!city){el('city-status').textContent='Nenhuma cidade encontrada. Tente incluir o país.';return;}
-  const [lng,lat]=city.center;
+  const lng=Number(city.lon),lat=Number(city.lat);
   if(!Number.isFinite(lng)||!Number.isFinite(lat))throw Error('Coordenadas inválidas');
   map.flyTo({center:[lng,lat],zoom:13,pitch:is3d?55:0,duration:1300,essential:true});
-  el('city-status').textContent='Exibindo: '+(city.place_name||city.text||query)+'. Escolha origem e destino para caminhar aqui.';
+  el('city-status').textContent='Exibindo: '+(city.name||query)+'. Escolha origem e destino para caminhar aqui.';
  }catch(err){el('city-status').textContent='Erro: '+err.message;}
  finally{el('city-search').disabled=false;}
 }
